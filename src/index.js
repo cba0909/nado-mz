@@ -67,7 +67,7 @@ async function route(req, env, url) {
   if (path === '/') {
     const data = await getData(env);
     return page(url, {
-      title: '나도MZ: 오늘은 어른이 숙제를 받습니다', desc: 'AI에게 놀거리를 물어도 나오지 않는 요즘 10대·20대의 놀이를 어른이 숙제로 받습니다. 같이 해 보고 검사 도장은 아이에게 받으세요. 부모, 이모, 삼촌을 위한 알림장입니다.',
+      title: '나도MZ: AI가 빠뜨린 요즘 놀이, 어른이 숙제로 받습니다', desc: 'AI에게 놀거리를 물어도 나오지 않는 요즘 10대·20대의 놀이를 어른이 숙제로 받습니다. 같이 해 보고 검사 도장은 아이에게 받으세요. 부모, 이모, 삼촌을 위한 알림장입니다.',
       canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: '나도MZ', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, pair: todayPair(data), missed: missedByAi(data) }),
     }, 200, cookie);
   }

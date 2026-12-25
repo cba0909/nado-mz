@@ -1,5 +1,7 @@
 # 나도MZ
 
+지금 열려 있는 곳: https://nado-mz.teemolabs.workers.dev
+
 부모, 이모, 삼촌이 10대·20대에게 숙제를 받는 알림장입니다. 토요일 아침 "오늘 애랑 뭐 하지?"에서 시작해, AI에게 물어도 나오지 않는 요즘 놀이 하나를 오늘 같이 해 보는 데서 끝납니다.
 
 | 첫 화면 | 숙제 | 질문마다 |
@@ -79,6 +81,7 @@ npm test
 ## 올리기
 
 ```
+npx wrangler login
 npx wrangler deploy
 npx wrangler secret put GENRANK_API_KEY
 ```
