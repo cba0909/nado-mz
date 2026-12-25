@@ -4,6 +4,7 @@ import { QUESTIONS, isWeek } from './genrank.js';
 import { HOMEWORK, find, kindOf } from './homework.js';
 import { DEFAULTS, missedByAi, pick, readChoice, todayStar, trending } from './pick.js';
 import { ADULTS, EXAMS, aiAnswer, isAnswer, makeExam, readAnswer, score, sheetId } from './exam.js';
+import { risingOf } from './rising.js';
 import { SITUATIONS, findSituation } from './situations.js';
 import * as V from './views.js';
 
@@ -11,7 +12,7 @@ export { Book };
 
 const HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
-  'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.instagram.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'private, no-store',
 };
 const DEVICE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -99,8 +100,8 @@ async function route(req, env, url) {
   }
   if (parts[0] === 'ask' && parts.length === 2) {
     const e = Object.hasOwn(EXAMS, parts[1]) ? EXAMS[parts[1]] : null; if (!e) return missing(url);
-    const data = await getData(env);
-    return page(url, { title: `AI에게 물은 ${e.subject}: 많이 말한 것과 빠뜨린 것 | 나도MZ`, desc: `"${QUESTIONS[e.q]}"라고 물었을 때 여러 AI가 말한 ${e.subject} 이름과, 그것으로 아이와 할 수 있는 숙제.`, og: `ask-${parts[1]}`, canonical: path, body: V.asked({ id: parts[1], e, data, missed: missedByAi(data, e.q) }) }, 200, cookie);
+    const data = await getData(env); const rising = risingOf(parts[1]);
+    return page(url, { title: `지금 뜨는 ${e.subject}, AI도 알까 | 나도MZ`, desc: `${rising.length ? `요즘 SNS에서 뜨는 ${rising.slice(0, 3).map((x) => x.name).join(', ')}. ` : ''}"${QUESTIONS[e.q]}"라고 물었을 때 여러 AI가 말한 이름과 견줍니다.`, og: `ask-${parts[1]}`, canonical: path, body: V.asked({ id: parts[1], e, data, rising }) }, 200, cookie);
   }
   if (path === '/stamps') {
     const mine = device ? await tryAsk(env, { op: 'mine', device }, null) : [];
@@ -119,7 +120,7 @@ async function route(req, env, url) {
     const who = ADULTS.includes(q.get('me')) ? q.get('me') : '엄마';
     if (parts.length === 2) {
       const exam = makeExam((await getData(env))[e.q]) ?? makeExam(SNAPSHOT[e.q]);
-      return page(url, { title: `우리 애 ${e.subject} 시험: 어른과 AI 중 누가 더 잘 알까 | 나도MZ`, desc: `아이가 고를 ${e.subject}를 맞히는 네 문제. 정답은 아이가 정하고 AI도 같은 시험을 봅니다.`, og: `exam-${id}`, canonical: path, body: V.examPage({ id, e, exam, who }) }, 200, cookie);
+      return page(url, { title: `우리 애 ${e.subject} 시험: 어른과 AI 중 누가 더 잘 알까 | 나도MZ`, desc: `아이가 고를 ${V.eul(e.subject)} 맞히는 네 문제. 정답은 아이가 정하고 AI도 같은 시험을 봅니다.`, og: `exam-${id}`, canonical: path, body: V.examPage({ id, e, exam, who }) }, 200, cookie);
     }
     // 채점하는 동안 주가 바뀌어도 시험지가 바뀌지 않게, 시험을 시작한 주의 자료를 다시 읽는다.
     const w = q.get('w') ?? ''; if (!isWeek(w.replace(/-0$/, ''))) return go(url, `/exam/${id}`);

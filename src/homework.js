@@ -224,12 +224,12 @@ export const HOMEWORK = [
     game: { title: '누구게', text: '구운 얼굴을 섞어 놓고 다른 식구에게 누구인지 물어봅니다.' },
   },
   {
-    slug: 'dessert-cafe', title: '디저트 카페', short: '메뉴를 바꿔 주문하는 날', who: ['kid', 'teen', 'twenty'], place: ['out'], time: 120, money: 1, exam: 'cafe',
+    slug: 'dessert-cafe', title: '디저트 카페', short: '메뉴를 바꿔 주문하는 날', who: ['kid', 'teen', 'twenty'], place: ['out'], time: 120, money: 1, exam: 'cafe', ask: 'cafe',
     ai: { q: 'cafes-best-general-3', names: null },
-    steps: ['가기 전에 아래 시험을 먼저 봅니다. 아이가 고른 곳으로 갑니다.', '상대가 좋아할 것 같은 메뉴를 서로 대신 주문합니다.', '한 입 먹고 맞혔는지 틀렸는지 말해 줍니다. 틀리면 바꿔 먹습니다.'],
+    steps: ['요즘 뜨는 가게 목록을 아이와 같이 보고, 아이가 고른 곳으로 갑니다. 문을 열었는지 먼저 확인합니다.', '상대가 좋아할 것 같은 메뉴를 서로 대신 주문합니다.', '한 입 먹고 맞혔는지 틀렸는지 말해 줍니다. 틀리면 바꿔 먹습니다.'],
     bring: '없음', say: '내가 네 거 시킬게, 네가 내 거 시켜. 물어보기 없기.',
     words: [['시그니처', '그 가게를 대표하는 메뉴'], ['디카페인', '카페인을 거의 뺀 음료'], ['카공', '카페에서 공부하는 것']], dont: '앉자마자 학교 이야기 꺼내지 않기',
-    game: { title: '이번 주 후보', text: 'GenRank에서 AI가 이번 주에 많이 말한 브랜드입니다. 가까운 지점이 있는지는 따로 확인하세요.', items: { q: 'cafes-best-general-3', n: 6 } },
+    game: { title: '이번 주 후보', text: '멀리 못 가는 날에 쓰는 후보입니다. GenRank에서 AI가 이번 주에 많이 말한 브랜드로, 새로 뜬 곳은 아닙니다.', items: { q: 'cafes-best-general-3', n: 6 } },
   },
 ];
 

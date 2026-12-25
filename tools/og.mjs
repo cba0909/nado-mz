@@ -26,7 +26,7 @@ for (const h of HOMEWORK) {
 }
 for (const s of SITUATIONS) jobs[`when-${s.slug}`] = wrap('이런 날의 숙제', cell(s.cell), s.title);
 for (const [k, e] of Object.entries(EXAMS)) jobs[`exam-${k}`] = wrap('우리 애 입맛 시험', cell(`${e.subject} 시험`), '정답은 아이가 정합니다. AI도 같은 시험을 봅니다.');
-for (const [k, e] of Object.entries(EXAMS)) jobs[`ask-${k}`] = wrap(`AI에게 물은 ${e.subject}`, `<p class="big2">${QUESTIONS[e.q]}</p>`, 'AI가 많이 말한 것과 빠뜨린 것');
+for (const [k, e] of Object.entries(EXAMS)) jobs[`ask-${k}`] = wrap(`지금 뜨는 ${e.subject}`, `<p class="big2">${QUESTIONS[e.q]}</p>`, 'AI의 대답과 요즘 뜨는 것을 견줍니다');
 for (const a of [0, 25, 50, 75, 100]) for (const b of [0, 25, 50, 75, 100]) jobs[`score-${a}-${b}`] = wrap('우리 애 입맛 시험 성적표', `<div class="s"><span>어른 <b>${a}</b></span><span>AI <b>${b}</b></span></div>`, a > b ? '어른이 AI를 이겼습니다' : a === b ? '어른과 AI가 비겼습니다' : 'AI가 이겼습니다. 나머지 공부 필요');
 
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });

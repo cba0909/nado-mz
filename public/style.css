@@ -192,12 +192,19 @@ form > .pencil { margin-top: 22px; }
 .tv iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--ink); background: var(--ink); }
 .tv.tall iframe { width: min(100%, 270px); aspect-ratio: 9 / 16; }
 .tv figcaption { font-size: 14.5px; line-height: 1.55; color: var(--soft); margin-top: 6px; }
+.rises { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px 40px; }
+.rise { border-top: 2px solid var(--ink); padding: 14px 0 18px; }
+.rise h3 { font-size: 24px; color: var(--ink); margin: 0; }
+.rise .at { color: var(--soft); font-size: 16px; margin: 2px 0 0; }
+.rise .ai { font-weight: 700; color: var(--green); }
+.tv.reel iframe { width: min(100%, 340px); aspect-ratio: auto; height: 640px; background: #fff; }
+.rise .tv { margin: 12px 0; }
 .faces { display: grid; gap: 6px 36px; }
 .faces h3 { font-size: 22px; color: var(--ink); margin-top: 18px; }
 .toc.hot em { display: block; flex-basis: 100%; font-style: normal; font-size: 14.5px; color: var(--green); font-weight: 700; }
 .seen { list-style: none; margin: 0 0 10px; padding: 0; }
 .seen li { border-bottom: 1px solid var(--rule); padding: 8px 0; font-size: 16px; }
-@media (min-width: 860px) { .faces { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
+@media (min-width: 860px) { .rises { grid-template-columns: 1fr 1fr; } .faces { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
 .zero { color: var(--red); }
 .spread + .spread { border-top: 2px dashed var(--rule); }
 .wait { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; max-width: none; padding: 14px 18px; background: var(--ink); color: #fff; text-align: center; font-weight: 700; z-index: 4; }

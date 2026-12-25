@@ -4,8 +4,8 @@
 // face: 캐릭터. 첫 화면의 얼굴 자리에 따로 모은다.
 export const CHECKED = '2026-12-26';
 export const FRESH = 45;
-const SOCIAL = 'social-best-general'; const SNACK = 'food-snacks-best-general-2';
-const yt = (id, by, date, views) => ({ at: '유튜브', by, date, views, url: `https://www.youtube.com/watch?v=${id}` });
+const SOCIAL = 'social-best-general'; const FACE = 'baby-dolls-best-character-figure'; const SONG = 'music-best-general-2'; const SNACK = 'food-snacks-best-general-2';
+export const yt = (id, by, date, views) => ({ at: '유튜브', by, date, views, url: `https://www.youtube.com/watch?v=${id}` });
 const REELS = 'https://www.instagram.com/p/DhSQpCdDd3g/';
 const reels = (views) => ({ at: '인스타그램', by: 'best_c0ntents의 12월 4주차 유행 릴스 모음', date: '2026-12-23', views, url: REELS });
 const farm = (date, url, by) => ({ at: '유행 소식지 고구마팜', by, date, url });
@@ -20,7 +20,7 @@ export const TRENDS = [
     seen: [{ ...yt('nuUSGuEzOTc', '애니박스 1~280화 몰아보기', '2026-12-23', 1483926) }, { at: '인스타그램', by: 'rabbit.sweets의 몰아보기 소식', date: '2026-12-24', url: 'https://www.instagram.com/p/DhUObA1Rx1h/' }, { at: '아시아경제', by: '캐릭터 상품 기사', date: '2026-12-11', url: 'https://view.asiae.co.kr/article/2026121014460467910' }],
     say2: '몰아보기 영상은 올라온 지 사흘 만에 148만 번 재생됐습니다. 해피밀 장난감도 나왔고, 기사에서는 20~30대에게 인기라고 합니다.',
     video: { id: 'MVOyh2ItiLw', by: '애니박스', what: '먼작귀 265화, 1분 47초' },
-    look: { q: SOCIAL, words: ['치이카와', '먼작귀'] },
+    look: { q: FACE, words: ['치이카와', '먼작귀'] },
     steps: ['위의 영상을 같이 봅니다. 2분이면 끝납니다.', '아이에게 이름을 배웁니다. 하얀 아이가 치이카와, 머리에 파란 무늬가 있는 고양이가 하치와레, 귀가 긴 토끼가 우사기입니다.', '영상을 끄고 기억만으로 치이카와를 그립니다. 다 그리면 아이가 채점합니다.'],
     bring: '종이 두 장, 연필', say: '이 하얀 애가 치이카와야? 옆에 파란 무늬 있는 애는 누구야?',
     words: [['먼작귀', '치이카와의 우리말 제목을 줄인 말'], ['최애', '가장 좋아하는 인물'], ['오픈런', '문 열자마자 사려고 줄 서는 것']], dont: '"그 쥐 같은 애"라고 부르지 않기',
@@ -32,7 +32,7 @@ export const TRENDS = [
     seen: [yt('Ct8dJYbOIz8', 'TJB 뉴스', '2026-12-03', 988709), yt('llxOxiuZwss', 'TJB 뉴스', '2026-12-18', 16942)],
     say2: '40대가 가방에 열쇠고리를 달아도 되냐는 스레드 글에, 이 열쇠고리 사진이 답으로 달리며 퍼졌습니다. 아이들보다 40대에서 먼저 뜬 유행입니다.',
     video: { id: 'llxOxiuZwss', by: 'TJB 뉴스', what: '배추도사 무도사 열쇠고리, 1분 29초' },
-    look: { q: SOCIAL, words: ['배추도사', '무도사'] },
+    look: { q: FACE, words: ['배추도사', '무도사'] },
     steps: ['영상을 같이 보고, 아이가 둘의 이름을 아는지 먼저 물어봅니다.', '어른이 기억나는 옛날이야기를 도사 목소리로 하나 들려줍니다. 중간에 멈추고 뒷이야기를 맞히게 합니다.', '이번에는 아이가 요즘 캐릭터 하나를 같은 방법으로 소개합니다.'],
     bring: '없음. 열쇠고리는 사지 않아도 됩니다', say: '이거 누군지 알아? 나 어릴 때 텔레비전에 나오던 도사님이야.',
     words: [['키링', '가방이나 열쇠에 다는 고리 장식'], ['도꾸', '도사 꾸미기를 줄인 말. 머리에 핀을 꽂아 줍니다'], ['아재 인증', '이걸 알면 나이가 들통난다는 농담']], dont: '"요즘 만화는 다 별로야"로 끝내지 않기',
@@ -44,7 +44,7 @@ export const TRENDS = [
     seen: [yt('ALuGzOnMqxk', '냠사친', '2026-12-17', 82152), yt('kJcrUb_ZX9w', '우체국 팝업 다녀온 영상', '2026-12-20', 12651), yt('idScvPaH9uk', '플랜북', '2026-12-15', 11077)],
     say2: '더현대 서울의 "가나디 우체국" 행사(12월 15일~31일)에 다녀온 영상이 이어지고 있습니다.',
     video: { id: 'kJcrUb_ZX9w', by: '이러려고돈번다', what: '가나디 우체국 구경, 앞부분만 봐도 됩니다' },
-    look: { q: SOCIAL, words: ['가나디'] },
+    look: { q: FACE, words: ['가나디'] },
     steps: ['영상에서 가나디의 얼굴을 봅니다. 아이의 대화방에 가나디 그림말이 있으면 구경시켜 달라고 합니다.', '표정 하나를 골라 똑같이 따라 합니다. 찍어도 되는지 묻고, 서로 한 장씩 찍습니다.', '원래 표정과 나란히 놓고 누가 더 비슷한지 정합니다.'],
     bring: '휴대폰 하나', say: '네가 제일 자주 보내는 그림말 뭐야? 내가 그 표정 해 볼게.',
     words: [['이모티콘', '대화방에서 글 대신 보내는 그림말'], ['팝업', '며칠에서 몇 주만 여는 가게'], ['굿즈', '캐릭터가 그려진 물건']], dont: '아이의 대화 내용을 읽지 않기',
@@ -107,7 +107,7 @@ export const TRENDS = [
     seen: [yt('SMwdcuPJn68', 'KBS Kpop', '2026-12-14', 12503651), reels(9209000), yt('YB1V1KILIYk', '핫투데이', '2026-12-24', 215911)],
     say2: 'KBS가 12월 14일에 올린 영상이 열이틀 만에 1,250만 번 재생됐습니다. 이 노래를 쓴 릴스는 18만 개라고 합니다(12월 21일 기준).',
     video: { id: 'bfGCE1NKeag', by: '유캔스튜디오', what: '따라 하기 쉽게 좌우를 뒤집은 춤 영상, 1분', tall: true },
-    look: { q: SOCIAL, words: ['연애의 조건', '투어스'], near: ['챌린지', '춤', '댄스'] },
+    look: { q: SONG, words: ['연애의 조건', '투어스', 'TWS'] },
     steps: ['위의 영상을 같이 봅니다. 진짜 무대는 아래 근거의 KBS 영상에서 볼 수 있습니다. 투어스 이름을 한 명만 배웁니다.', '손가락으로 하나씩 짚는 부분만 골라 다섯 번 따라 합니다.', '이번에는 "좋은 어른의 조건" 세 가지를 아이가 말하고, 어른이 춤으로 짚습니다.'],
     bring: '휴대폰 하나', say: '이 노래에 나오는 조건, 나는 몇 개나 돼?',
     words: [['커버', '다른 가수의 노래를 다시 부르거나 추는 것'], ['직캠', '한 사람이나 한 팀을 따라가며 찍은 영상'], ['입덕', '팬이 되기 시작하는 것']], dont: '"너 사귀는 사람 있어?"로 넘어가지 않기',
@@ -127,7 +127,7 @@ export const TRENDS = [
     game: { title: '한 입 심사', text: '눈을 감고 상대가 만든 것을 먹고, 올린 재료를 맞힙니다. 못 먹는 재료는 미리 말합니다.' },
   },
   {
-    slug: 'meringue-roll', title: '머랭롤', short: '부서지는 소리까지 먹는 케이크', who: ALL, place: ['home', 'out'], time: 30, money: 1,
+    slug: 'meringue-roll', ask: 'cafe', title: '머랭롤', short: '부서지는 소리까지 먹는 케이크', who: ALL, place: ['home', 'out'], time: 30, money: 1,
     what: '구운 머랭에 생크림과 과일을 넣어 돌돌 만 케이크입니다. 겉은 바삭하고 속은 녹습니다.',
     seen: [yt('rWIA5PD-0rw', '아누누', '2026-12-24', 91010), yt('A_gfOfbsDgk', '윤고미', '2026-12-13', 322710), FARM_WINTER, yt('YCbMvje65o0', '슈기님', '2026-11-30', 817495)],
     say2: '11월 말부터 먹는 영상이 이어지고, 가장 많이 본 것은 81만 번 재생됐습니다. 편의점에도 나왔으니 곧 다음 유행으로 넘어갈 수 있습니다.',

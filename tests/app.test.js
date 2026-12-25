@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { makeEnv, worker } from '../tools/local.mjs';
 import { HOMEWORK, kindOf, latest } from '../src/homework.js';
 import { CHECKED, FRESH, TRENDS } from '../src/trends.js';
+import { RISING, risingOf } from '../src/rising.js';
 import { FORM, lookUp, missedByAi, pick, rank, todayStar, trending } from '../src/pick.js';
 import { EXAMS, aiAnswer, distinct, makeExam, score } from '../src/exam.js';
 import { SNAPSHOT } from '../src/snapshot.js';
@@ -92,15 +93,16 @@ test('GenRank 읽기: 이상한 응답은 버리고 빼야 할 이름을 뺀다'
 test('AI가 빠뜨린 유행: 자료 전체를 받았고 이름이 하나도 없을 때만 0개라고 말한다', async () => {
   const S = 'social-best-general'; const dog = HOMEWORK.find((h) => h.slug === 'paper-dog');
   for (const h of HOMEWORK.filter((x) => x.news || x.seen)) assert.ok(QUESTIONS[h.look.q] && h.look.words.length, h.slug);
-  assert.equal(missedByAi(SNAPSHOT, null, NOW).length, 0, '일부만 있는 저장분으로는 말하지 않는다');
-  const full = (names) => ({ ...SNAPSHOT, [S]: parseResult(result(S, '2026-12-27', names), NOW).data });
+  assert.equal(missedByAi(SNAPSHOT, NOW).length, 0, '일부만 있는 저장분으로는 말하지 않는다');
+  const full = (names, other) => ({ ...Object.fromEntries(Object.keys(QUESTIONS).map((q) => [q, parseResult(result(q, '2026-12-27', other ?? NAMES), NOW).data])), [S]: parseResult(result(S, '2026-12-27', names), NOW).data });
   const none = full(NAMES); const some = full([...NAMES, '종이강아지 산책']);
-  assert.equal(lookUp(dog, none).mentions, 0); assert.ok(missedByAi(none, null, NOW).includes(dog));
-  assert.equal(lookUp(dog, some).top.name, '종이강아지 산책'); assert.ok(!missedByAi(some, null, NOW).includes(dog));
-  assert.ok(!missedByAi(full([...NAMES, '종이 강아지, 술집']), null, NOW).includes(dog), '화면에서 뺀 이름도 찾아본다');
+  assert.equal(lookUp(dog, none).mentions, 0); assert.ok(missedByAi(none, NOW).includes(dog));
+  assert.equal(lookUp(dog, some).top.name, '종이강아지 산책'); assert.ok(!missedByAi(some, NOW).includes(dog));
+  assert.ok(!missedByAi(full([...NAMES, '종이 강아지, 술집']), NOW).includes(dog), '화면에서 뺀 이름도 찾아본다');
+  const near = full(NAMES, [...NAMES, '종이 강아지']); assert.ok(!missedByAi(near, NOW).includes(dog), '다른 질문에 나왔으면 빠뜨렸다고 하지 않는다'); assert.equal(lookUp(dog, near).mentions, 0); assert.equal(lookUp(dog, near).elsewhere.top.name, '종이 강아지');
   const day = 86_400_000; const stars = Array.from({ length: 9 }, (_, i) => todayStar(none, NOW + i * day).hw.slug);
   assert.ok(new Set(stars).size >= 5, '날마다 바뀐다'); assert.equal(todayStar(none, NOW).top.name, '새 과자 하나');
-  assert.ok(!missedByAi(none, null, NOW).some((h) => h.news), '기사로만 확인한 옛 놀이는 유행이라고 하지 않는다');
+  assert.ok(!missedByAi(none, NOW).some((h) => h.news), '기사로만 확인한 옛 놀이는 유행이라고 하지 않는다');
   const { env } = makeEnv();
   for (const p of ['/', '/ask/play', '/ask/snack', '/h/paper-dog', '/h/cops-and-robbers', '/today']) assert.doesNotMatch(await (await get(env, p)).text(), /한 번도<|한 번도 (말하지|나오지)|(?<!\d)0개/, `저장분에서 단정 ${p}`);
   for (const op of ['mark', 'week', 'mine']) assert.notEqual((await worker.fetch(new Request(`${O}/`, { method: 'POST', headers: { Origin: O }, body: JSON.stringify({ op, hw: 'bowling', device: ID, grade: 3 }) }), env)).status, 200, '저장소는 밖에서 부를 수 없다');
@@ -120,7 +122,7 @@ test('유행은 근거가 오래되면 저절로 내려가고, 하나도 없어�
 test('영상 창: 유튜브 재생 창만 띄울 수 있고, 주인과 원문 주소를 적는다', async () => {
   const { env } = makeEnv();
   for (const h of TRENDS) {
-    const r = await get(env, `/h/${h.slug}`); const x = await r.text(); assert.match(r.headers.get('Content-Security-Policy'), /frame-src https:\/\/www\.youtube-nocookie\.com;/);
+    const r = await get(env, `/h/${h.slug}`); const x = await r.text(); assert.match(r.headers.get('Content-Security-Policy'), /frame-src https:\/\/www\.youtube-nocookie\.com https:\/\/www\.instagram\.com;/);
     assert.ok(x.includes(`youtube-nocookie.com/embed/${h.video.id}`) && x.includes(`watch?v=${h.video.id}">${h.video.by}`), h.slug); for (const s of h.seen) assert.ok(x.includes(s.url), s.url);
   }
 });
@@ -135,8 +137,23 @@ test('새 자료: 첫 화면의 오늘의 유행, 새로 나온 이름, 이름 �
   const home = await (await get(env, '/')).text();
   if (trending().length) { assert.match(home, /AI가 빠뜨린<br>요즘 유행/); assert.match(home, /AI 답변 24개 가운데 <b class="zero">한 번도/); assert.ok(home.includes(nameUrl('s0'))); } assert.doesNotMatch(home, /지난번 자료를/);
   const ask = await (await get(env, '/ask/play')).text();
-  assert.match(ask, /이번에 새로 나온 이름/); assert.match(ask, /처음 나온 놀이/); if (trending().length) assert.match(ask, /한 번도 말하지 않은 유행/);
+  assert.match(ask, /AI의 답에 새로 나온 이름/); assert.match(ask, /처음 나온 놀이/); if (trending().length) assert.match(ask, /한 번도<\/b> 나오지 않았습니다/);
   assert.equal(nameUrl('방-꾸미기'), 'https://www.genrank.com/ko-kr/e/%EB%B0%A9-%EA%BE%B8%EB%AF%B8%EA%B8%B0'); assert.equal(book.latest()[S].fresh.since, '2026-12-13');
+});
+
+test('주제마다 지금 뜨는 것: 근거 둘 이상, 큰 체인점 없음, 오래되거나 끝나면 빠진다', async (t) => {
+  const day = 86_400_000; t.mock.timers.enable({ apis: ['Date'], now: NOW }); const { env } = makeEnv();
+  assert.ok(Object.keys(EXAMS).length >= 11);
+  for (const [id, list] of Object.entries(RISING)) for (const x of list) {
+    assert.ok(EXAMS[id] && x.words.length && x.what && x.say && (x.video.id || x.video.reel), x.name); assert.ok(new Set(x.seen.map((s) => s.url)).size >= 2, `${x.name} 근거`);
+    for (const s of x.seen) assert.ok(s.date <= CHECKED && Date.parse(CHECKED) - Date.parse(s.date) <= 90 * day, `${x.name} ${s.date}`);
+    assert.ok(NOW - Date.parse(latest(x).date) <= FRESH * day, `${x.name} 최근 근거`); assert.ok(!x.hw || HOMEWORK.some((h) => h.slug === x.hw), x.name);
+  }
+  const cafe = await (await get(env, '/ask/cafe')).text(); for (const x of RISING.cafe) assert.ok(cafe.includes(`<h3>${x.name}</h3>`), x.name);
+  assert.ok(cafe.indexOf('러시아케익') < cafe.indexOf('AI가 많이 말한 이름')); assert.ok(!RISING.cafe.some((x) => SNAPSHOT['cafes-best-general-3'].items.some((i) => i.name === x.name)));
+  assert.match(await (await get(env, '/ask/jelly')).text(), /근거를 찾지 못했습니다/);
+  assert.ok(risingOf('place', Date.parse('2026-12-31T23:00:00+09:00')).some((x) => x.name === '가나디 우체국')); assert.ok(!risingOf('place', Date.parse('2027-01-01T00:30:00+09:00')).some((x) => x.name === '가나디 우체국'));
+  t.mock.timers.setTime(Date.parse('2027-06-01')); for (const id of Object.keys(EXAMS)) { assert.equal(risingOf(id).length, 0, id); const r = await get(env, `/ask/${id}`); assert.equal(r.status, 200); assert.doesNotMatch(await r.text(), /undefined|class="rise"/); }
 });
 
 test('한 주에 한 번만 받고, 실패하면 옛 자료와 날짜를 지킨다', async () => {

@@ -1,6 +1,7 @@
 // 고른 조건으로 숙제 세 개를 정한다. 순서는 이번 주 GenRank 자료에 따라 바뀐다.
 import { HOMEWORK, kindOf, latest } from './homework.js';
 import { distinct } from './exam.js';
+import { QUESTIONS } from './genrank.js';
 
 export const FORM = {
   who: { teen: '중고생', kid: '초등학생', twenty: '20대' },
@@ -25,26 +26,29 @@ export function aiSays(hw, data) {
 }
 
 const flat = (s) => s.replace(/\s/g, '');
-const has = (d, words) => [...d.items, ...(d.rest ?? [])].filter((x) => words.some((w) => flat(x.name).includes(flat(w))));
+const has = (d, words, exact) => [...d.items, ...(d.rest ?? [])].filter((x) => words.some((w) => (exact ? flat(x.name) === flat(w) : flat(x.name).includes(flat(w))))).sort((a, b) => b.mentions - a.mentions);
 
 /** 확인한 놀이가 이번 주 AI 답변에도 나왔는지. mentions 0은 GenRank가 뽑은 이름을 모두 찾아봐도 없었다는 뜻이다.
  *  저장분(complete: false)은 상위 이름만 있으므로 "한 번도 없다"고 말할 수 없다. */
 export function lookUp(hw, data) {
   if (!hw.look) return null;
   const d = data[hw.look.q]; if (!d) return null;
-  const top = has(d, hw.look.words)[0] ?? null;
+  const hits = has(d, hw.look.words, hw.look.exact); const top = hits[0] ?? null;
+  // 이 질문에는 없어도 저희가 읽는 다른 질문에는 나왔을 수 있다. 그러면 "AI가 빠뜨렸다"고 하지 않는다.
+  const elsewhere = Object.entries(data).filter(([q]) => q !== hw.look.q && QUESTIONS[q]).map(([q, x]) => ({ q, top: has(x, hw.look.words, hw.look.exact)[0] })).filter((x) => x.top).sort((a, b) => b.top.mentions - a.top.mentions)[0] ?? null;
+  const never = !top && !elsewhere && Object.keys(QUESTIONS).every((q) => data[q]?.complete);
   const near = top || !hw.look.near ? null : has({ items: d.items }, hw.look.near)[0] ?? null;
-  return { q: hw.look.q, week: d.week, complete: d.complete, trials: d.items[0].trials, names: d.items.length + (d.rest?.length ?? 0), mentions: top?.mentions ?? 0, top, near };
+  return { q: hw.look.q, week: d.week, complete: d.complete, trials: d.items[0].trials, names: d.items.length + (d.rest?.length ?? 0), mentions: top?.mentions ?? 0, top, more: Math.max(0, hits.length - 1), near, elsewhere, never };
 }
 /** 지금 SNS에서 퍼지는 숙제 */
 export const trending = (now = Date.now()) => HOMEWORK.filter((h) => kindOf(h, now) === 'now');
-/** AI가 빠뜨린 유행: 지금 SNS에서 퍼지는데 이번 주 AI 답변 전체에 한 번도 나오지 않은 숙제 */
-export const missedByAi = (data, q, now = Date.now()) => trending(now).filter((h) => (!q || h.look.q === q) && lookUp(h, data)?.complete && lookUp(h, data).mentions === 0);
+/** AI가 빠뜨린 유행: 지금 SNS에서 퍼지는데 저희가 읽는 모든 질문의 이번 주 AI 답변에 한 번도 나오지 않은 숙제 */
+export const missedByAi = (data, now = Date.now()) => trending(now).filter((h) => lookUp(h, data)?.never);
 
 export const dayNo = (now = Date.now()) => Math.floor((now + 9 * 3_600_000) / 86_400_000);
 /** 첫 화면의 주인공: 지금 퍼지는 것 가운데 하나. AI가 빠뜨린 것을 먼저 쓰고 날마다 바꾼다. 퍼지는 것이 하나도 없으면 null. */
 export function todayStar(data, now = Date.now()) {
-  const missed = missedByAi(data, null, now); const list = missed.length ? missed : trending(now); if (!list.length) return null;
+  const missed = missedByAi(data, now); const list = missed.length ? missed : trending(now); if (!list.length) return null;
   const hw = list[dayNo(now) % list.length]; const look = lookUp(hw, data);
   return { hw, look, d: data[hw.look.q], top: distinct(data[hw.look.q].items)[0] };
 }

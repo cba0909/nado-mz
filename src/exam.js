@@ -1,9 +1,17 @@
 // "우리 애 입맛 시험": GenRank 이번 주 자료로 네 문제를 만든다. 정답은 아이가 정하고, 어른과 AI가 같은 시험을 본다.
+// subject 화면에 쓰는 이름, unit 뜨는 것을 세는 말, home 이어지는 숙제(없으면 그 주제의 뜨는 것으로 간다)
 export const EXAMS = {
+  cafe: { q: 'cafes-best-general-3', subject: '디저트 카페', unit: '곳', ask: '우리 애가 가자고 할 곳은?', kidAsk: '더 가고 싶은 쪽을 고르세요', home: 'dessert-cafe' },
+  video: { q: 'youtube-best-general', subject: '영상과 릴스', unit: '개', ask: '우리 애가 볼 유튜브 채널은?', kidAsk: '더 보고 싶은 쪽을 고르세요' },
   snack: { q: 'food-snacks-best-general-2', subject: '과자', ask: '우리 애가 고를 과자는?', kidAsk: '더 먹고 싶은 쪽을 고르세요', home: 'snack-exam' },
+  face: { q: 'baby-dolls-best-character-figure', subject: '캐릭터', ask: '우리 애가 더 좋아하는 캐릭터는?', kidAsk: '더 좋아하는 쪽을 고르세요', home: 'chiikawa' },
+  music: { q: 'music-best-general-2', subject: '노래와 가수', ask: '우리 애가 들을 가수는?', kidAsk: '더 듣고 싶은 쪽을 고르세요', home: 'love-conditions' },
+  game: { q: 'mobile-games-play-ko', subject: '게임', ask: '우리 애가 할 게임은?', kidAsk: '더 하고 싶은 쪽을 고르세요' },
+  ramen: { q: 'food-instant-best-spicy-ramen', subject: '라면', ask: '우리 애가 끓일 라면은?', kidAsk: '더 먹고 싶은 쪽을 고르세요' },
+  place: { q: 'places-best-general-2', subject: '핫플', unit: '곳', ask: '우리 애가 가자고 할 동네는?', kidAsk: '더 가고 싶은 쪽을 고르세요' },
   jelly: { q: 'food-chocolate-best-jelly-candy', subject: '젤리', ask: '우리 애가 고를 젤리는?', kidAsk: '더 좋아하는 쪽을 고르세요', home: 'jelly-blind' },
   play: { q: 'social-best-general', subject: '놀거리', ask: '우리 애가 하고 싶은 것은?', kidAsk: '더 하고 싶은 쪽을 고르세요', home: 'balance-game' },
-  cafe: { q: 'cafes-best-general-3', subject: '디저트 카페', ask: '우리 애가 가자고 할 곳은?', kidAsk: '더 가고 싶은 쪽을 고르세요', home: 'dessert-cafe' },
+  anime: { q: 'tv-anime-best-general-2', subject: '애니', ask: '우리 애가 볼 애니는?', kidAsk: '더 보고 싶은 쪽을 고르세요' },
 };
 export const ADULTS = ['엄마', '아빠', '이모', '고모', '삼촌', '할머니', '할아버지', '어른'];
 export const SIZE = 4;
