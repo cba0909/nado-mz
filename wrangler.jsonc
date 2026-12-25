@@ -1,0 +1,15 @@
+// Cloudflare Workers(무료)에 올릴 때 쓰는 설정. 그림과 글꼴 모양은 public, 화면을 그리는 서버는 src.
+{
+  "name": "nado-mz", // 주소 앞부분: nado-mz.<계정>.workers.dev
+  "compatibility_date": "2026-12-24",
+  "main": "src/index.js",
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "BOOK", "class_name": "Book" }] },
+  // 이미 올린 줄은 고치지 않는다.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Book"] }],
+  // 날마다 한 번 깨어나지만, 이번 주 자료를 이미 받았으면 GenRank를 부르지 않는다. 그래서 보통 한 주에 한 번만 부른다.
+  "triggers": { "crons": ["20 21 * * *"] },
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } }],
+  "observability": { "enabled": true }
+  // GenRank 키는 여기에 적지 않는다: npx wrangler secret put GENRANK_API_KEY
+}

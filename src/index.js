@@ -1,0 +1,168 @@
+import { Book } from './book.js';
+import { SNAPSHOT } from './snapshot.js';
+import { QUESTIONS, isWeek } from './genrank.js';
+import { HOMEWORK, find, kindOf } from './homework.js';
+import { DEFAULTS, missedByAi, pick, readChoice, todayPair } from './pick.js';
+import { ADULTS, EXAMS, aiAnswer, isAnswer, makeExam, readAnswer, score, sheetId } from './exam.js';
+import { SITUATIONS, findSituation } from './situations.js';
+import * as V from './views.js';
+
+export { Book };
+
+const HEADERS = {
+  'Content-Type': 'text/html; charset=utf-8',
+  'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'private, no-store',
+};
+const DEVICE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const deviceOf = (req) => { const v = /(?:^|;\s*)mz=([^;]+)/.exec(req.headers.get('Cookie') ?? '')?.[1]; return DEVICE.test(v ?? '') ? v : null; };
+
+async function ask(env, msg) {
+  const res = await env.BOOK.get(env.BOOK.idFromName('book')).fetch('https://book/', { method: 'POST', body: JSON.stringify(msg) });
+  if (!res.ok) throw new Error(`저장소 ${res.status}`);
+  return res.json();
+}
+/** 저장소가 멈춰도 화면은 나온다. 대신 쓸 값을 함께 받는다. */
+const tryAsk = (env, msg, other) => ask(env, msg).catch((e) => { console.log('저장소 오류:', e.message); return other; });
+const getData = (env) => tryAsk(env, { op: 'data' }, SNAPSHOT);
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    try {
+      return await route(req, env, url);
+    } catch (e) {
+      console.error('처리하지 못한 오류:', e.message);
+      return page(url, { title: '잠시 쉬는 시간입니다 | 나도MZ', desc: '잠시 뒤에 다시 열어 주세요.', noindex: true, body: V.message({ h: '잠시 쉬는 시간입니다', p: '화면을 만들다가 문제가 생겼습니다. 잠시 뒤에 다시 열어 주세요.' }) }, 500);
+    }
+  },
+  async scheduled(_event, env) { await ask(env, { op: 'refresh' }); },
+};
+
+function page(url, view, status = 200, extra = {}) {
+  return new Response(V.layout({ origin: url.origin, path: url.pathname + url.search, ...view }), { status, headers: { ...HEADERS, ...extra } });
+}
+const go = (url, to) => new Response(null, { status: 303, headers: { Location: new URL(to, url.origin).href, 'Cache-Control': 'no-store' } });
+const missing = (url, h = '그런 쪽은 없습니다', p = '주소가 바뀌었거나 잘못 적힌 것 같습니다.', status = 404) => page(url, { title: `${h} | 나도MZ`, desc: p, noindex: true, canonical: '/', body: V.message({ h, p }) }, status);
+
+async function route(req, env, url) {
+  const parts = url.pathname.split('/').filter(Boolean);
+  const q = url.searchParams;
+  const path = `/${parts.join('/')}`;
+  if (req.method === 'POST') return post(req, env, url, parts);
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD, POST' } });
+  if (path !== url.pathname) return Response.redirect(url.origin + path + url.search, 301);
+
+  // 도장을 셀 수 있게 번호를 미리 준다. 쿠키를 받지 않는 브라우저의 도장은 세지 않는다.
+  const device = deviceOf(req);
+  const cookie = device ? {} : { 'Set-Cookie': `mz=${crypto.randomUUID()}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${url.protocol === 'https:' ? '; Secure' : ''}` };
+
+  if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  if (path === '/sitemap.xml') {
+    const all = ['/', '/assign', '/about', ...Object.keys(EXAMS).flatMap((k) => [`/ask/${k}`, `/exam/${k}`]), ...SITUATIONS.map((s) => `/when/${s.slug}`), ...HOMEWORK.map((h) => `/h/${h.slug}`)];
+    return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${all.map((p) => `<url><loc>${url.origin}${p}</loc></url>`).join('')}</urlset>`, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
+  }
+  if (path === '/api/stats') { const s = await tryAsk(env, { op: 'stats' }, null); return Response.json(s ?? { error: '지금은 셀 수 없습니다' }, { status: s ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }); }
+
+  if (path === '/') {
+    const data = await getData(env);
+    return page(url, {
+      title: '나도MZ: 오늘은 어른이 숙제를 받습니다', desc: 'AI에게 놀거리를 물어도 나오지 않는 요즘 10대·20대의 놀이를 어른이 숙제로 받습니다. 같이 해 보고 검사 도장은 아이에게 받으세요. 부모, 이모, 삼촌을 위한 알림장입니다.',
+      canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: '나도MZ', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, pair: todayPair(data), missed: missedByAi(data) }),
+    }, 200, cookie);
+  }
+  if (path === '/today') {
+    const choice = readChoice(q); const data = await getData(env);
+    const res = pick(choice, data, /^\d{1,3}$/.test(q.get('n') ?? '') ? Number(q.get('n')) : 0);
+    const next = `/today?${new URLSearchParams({ ...choice, n: (res.turn + 1) % res.turns })}`;
+    return page(url, { title: `오늘의 숙제: ${res.list.map((x) => x.hw.title).join(', ')} | 나도MZ`, desc: '고른 조건에 맞는 숙제 세 개와 아이에게 건넬 첫마디.', noindex: true, canonical: '/', body: V.today({ choice, res, data, next }) }, 200, cookie);
+  }
+  if (parts[0] === 'when' && parts.length === 2) {
+    const s = findSituation(parts[1]); if (!s) return missing(url);
+    const data = await getData(env);
+    return page(url, { title: `${s.title} | 나도MZ`, desc: s.desc, og: `when-${s.slug}`, canonical: path, body: V.situation({ s, res: pick(s.choice, data), data }) }, 200, cookie);
+  }
+  if (parts[0] === 'h' && parts.length <= 3 && parts.length > 1) {
+    const hw = find(parts[1]); if (!hw) return missing(url);
+    if (parts.length === 2) {
+      const [data, book] = await Promise.all([getData(env), tryAsk(env, { op: 'hw', hw: hw.slug, device }, null)]);
+      const nearby = HOMEWORK.filter((h) => h !== hw && h.place.some((p) => hw.place.includes(p)) && kindOf(h) !== kindOf(hw)).slice(0, 3);
+      return page(url, { title: `${hw.title}: ${hw.short} | 나도MZ`, desc: `${hw.title} 하는 법 세 단계와 준비물, 아이에게 건넬 첫마디 "${hw.say}"`, og: hw.slug, canonical: path, body: V.homework({ hw, data, book, nearby }) }, 200, cookie);
+    }
+    if (parts[2] === 'done') {
+      const s = q.get('s'); if (!/^[0-3]$/.test(s ?? '')) return go(url, `/h/${hw.slug}`);
+      const grade = Number(s);
+      return page(url, { title: `${hw.title} 숙제, "${V.GRADE[grade].label}" | 나도MZ`, desc: `${hw.short}. 나도 같은 숙제를 받아 보세요.`, og: `${hw.slug}-${grade}`, noindex: true, canonical: `/h/${hw.slug}`, body: V.checked({ hw, grade, me: q.get('me') === '1', origin: url.origin }) });
+    }
+  }
+  if (parts[0] === 'ask' && parts.length === 2) {
+    const e = Object.hasOwn(EXAMS, parts[1]) ? EXAMS[parts[1]] : null; if (!e) return missing(url);
+    const data = await getData(env);
+    return page(url, { title: `AI에게 물은 ${e.subject}: 많이 말한 것과 빠뜨린 것 | 나도MZ`, desc: `"${QUESTIONS[e.q]}"라고 물었을 때 여러 AI가 말한 ${e.subject} 이름과, 그것으로 아이와 할 수 있는 숙제.`, og: `ask-${parts[1]}`, canonical: path, body: V.asked({ id: parts[1], e, data, missed: missedByAi(data, e.q) }) }, 200, cookie);
+  }
+  if (path === '/stamps') {
+    const mine = device ? await tryAsk(env, { op: 'mine', device }, null) : [];
+    return page(url, { title: '내 도장 | 나도MZ', desc: '지금까지 받은 숙제 도장을 모아 봅니다.', noindex: true, body: V.stamps({ mine: mine ?? [], failed: mine === null }) }, 200, cookie);
+  }
+  if (path === '/assign') return page(url, { title: '어른에게 숙제 내기 | 나도MZ', desc: '10대·20대가 부모, 이모, 삼촌에게 숙제를 골라 보내는 알림장. 가입 없이 주소만 보내면 됩니다.', og: 'assign', canonical: path, body: V.assign({}) });
+  if (path === '/notice') {
+    const list = [...new Set(q.getAll('h'))].map(find).filter(Boolean);
+    const from = V.FROM.includes(q.get('from')) ? q.get('from') : '조카'; const due = Object.hasOwn(V.DUE, q.get('due') ?? '') ? q.get('due') : 'weekend';
+    if (!list.length || list.length > 3) return page(url, { title: '어른에게 숙제 내기 | 나도MZ', desc: '숙제를 한 개에서 세 개까지 골라 주세요.', noindex: true, canonical: '/assign', body: V.assign({ error: list.length ? `숙제를 ${list.length}개 골랐습니다. 세 개까지만 남겨 주세요.` : '숙제를 하나 이상 골라 주세요.', from, due, picked: list.map((h) => h.slug) }) }, 400);
+    const link = new URL('/notice', url.origin); link.searchParams.set('from', from); link.searchParams.set('due', due); list.forEach((h) => link.searchParams.append('h', h.slug));
+    return page(url, { title: `${V.ga(from)} 숙제를 냈습니다 | 나도MZ`, desc: `${V.DUE[due]} 해 올 숙제: ${list.map((h) => h.title).join(', ')}`, og: 'assign', noindex: true, canonical: '/assign', body: V.notice({ from, due, list, me: q.get('me') === '1', url: link.href }) });
+  }
+  if (parts[0] === 'exam' && Object.hasOwn(EXAMS, parts[1] ?? '') && (parts.length === 2 || (parts.length === 3 && ['kid', 'result'].includes(parts[2])))) {
+    const id = parts[1]; const e = EXAMS[id];
+    const who = ADULTS.includes(q.get('me')) ? q.get('me') : '엄마';
+    if (parts.length === 2) {
+      const exam = makeExam((await getData(env))[e.q]) ?? makeExam(SNAPSHOT[e.q]);
+      return page(url, { title: `우리 애 ${e.subject} 시험: 어른과 AI 중 누가 더 잘 알까 | 나도MZ`, desc: `아이가 고를 ${e.subject}를 맞히는 네 문제. 정답은 아이가 정하고 AI도 같은 시험을 봅니다.`, og: `exam-${id}`, canonical: path, body: V.examPage({ id, e, exam, who }) }, 200, cookie);
+    }
+    // 채점하는 동안 주가 바뀌어도 시험지가 바뀌지 않게, 시험을 시작한 주의 자료를 다시 읽는다.
+    const w = q.get('w') ?? ''; if (!isWeek(w.replace(/-0$/, ''))) return go(url, `/exam/${id}`);
+    const exam = makeExam(w === sheetId(SNAPSHOT[e.q]) ? SNAPSHOT[e.q] : isWeek(w) ? await ask(env, { op: 'week', q: e.q, week: w }) : null);
+    if (!exam) return missing(url, '그 주의 시험지가 없습니다', '오래된 시험지는 치웁니다. 이번 주 시험을 새로 봐 주세요.', 410);
+    if (parts[2] === 'kid') {
+      const a = readAnswer(q); if (!a) return go(url, `/exam/${id}`);
+      return page(url, { title: `${e.subject} 시험, 아이 차례 | 나도MZ`, desc: '정답은 아이가 정합니다.', og: `exam-${id}`, noindex: true, canonical: `/exam/${id}`, body: V.kidPage({ id, e, exam, who, a }) });
+    }
+    if (parts[2] === 'result') {
+      const a = q.get('a'); const k = readAnswer(q) ?? q.get('k');
+      if (!isAnswer(a) || !isAnswer(k)) return go(url, `/exam/${id}`);
+      const ai = aiAnswer(exam); const scores = { adult: score(k, a), ai: score(k, ai) };
+      const link = new URL(`/exam/${id}/result`, url.origin); for (const [x, y] of Object.entries({ w, me: who, a, k })) link.searchParams.set(x, y);
+      return page(url, { title: `${e.subject} 시험: ${who} ${scores.adult}점, AI ${scores.ai}점 | 나도MZ`, desc: V.verdict(scores.adult, scores.ai, who), og: `score-${scores.adult}-${scores.ai}`, noindex: true, canonical: `/exam/${id}`, body: V.resultPage({ id, e, exam, who, a, k, ai, scores, own: q.get('own') === '1', url: link.href }) });
+    }
+  }
+  if (path === '/about') return page(url, { title: '자료와 개인정보 | 나도MZ', desc: '유행이라고 적는 기준, GenRank 자료를 쓰는 곳, 남기는 기록을 설명합니다.', canonical: path, body: V.about({ data: await getData(env) }) });
+  return missing(url);
+}
+
+/** 단추 하나의 값이면 충분하므로 1,000바이트를 넘으면 읽다가 그만둔다 */
+async function readForm(req) {
+  const read = req.body?.getReader(); let text = ''; const d = new TextDecoder();
+  for (let n = 0; read;) {
+    const { done, value } = await read.read(); if (done) break;
+    n += value.length; if (n > 1000) { await read.cancel(); return new URLSearchParams(); }
+    text += d.decode(value, { stream: true });
+  }
+  return new URLSearchParams(text);
+}
+
+async function post(req, env, url, parts) {
+  const from = req.headers.get('Origin');
+  if (from !== url.origin) return missing(url, '다른 곳에서 온 요청입니다', '이 화면에서 직접 눌러 주세요.', 403);
+  const seen = parts.length === 1 && parts[0] === 'seen';
+  const hw = parts[0] === 'h' && parts.length === 3 ? find(parts[1]) : null;
+  if (!seen && !(hw && ['check', 'vote'].includes(parts[2]))) return missing(url);
+  const device = deviceOf(req);
+  if (!device) return seen ? new Response(null, { status: 204 }) : missing(url, '도장을 찍지 못했습니다', '이 브라우저가 쿠키를 받지 않아 도장을 한 번만 셀 수 없습니다. 쿠키를 켜거나 다른 브라우저로 열어 주세요.', 400);
+  if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'local' })).success) return missing(url, '너무 빨리 눌렀습니다', '1분만 쉬었다가 다시 눌러 주세요.', 429);
+  if (seen) { await tryAsk(env, { op: 'seen', device }); return new Response(null, { status: 204 }); }
+  const v = (await readForm(req)).get(parts[2] === 'check' ? 'grade' : 'v');
+  if (!(parts[2] === 'check' ? /^[0-3]$/ : /^(yes|no)$/).test(v ?? '')) return missing(url, '고른 것을 읽지 못했습니다', '앞 화면으로 돌아가 다시 눌러 주세요.', 400);
+  const ok = await tryAsk(env, parts[2] === 'check' ? { op: 'mark', hw: hw.slug, device, grade: Number(v) } : { op: 'vote', hw: hw.slug, device, v }, null);
+  if (!ok) return missing(url, '도장이 찍히지 않았습니다', '저장하는 곳이 잠시 답하지 않습니다. 조금 뒤에 다시 눌러 주세요.', 503);
+  return go(url, parts[2] === 'check' ? `/h/${hw.slug}/done?s=${v}&me=1` : `/h/${hw.slug}#check`);
+}

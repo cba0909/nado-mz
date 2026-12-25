@@ -1,0 +1,12 @@
+{
+  "name": "nado-mz",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "나도MZ: 어른이 숙제를 받고 아이가 검사하는 알림장",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "og": "node tools/og.mjs"
+  }
+}
