@@ -184,16 +184,20 @@ form > .pencil { margin-top: 22px; }
 .inspect p { margin: 0; }
 @media (min-width: 860px) { .inspect .stamp { width: 132px; } .toc { columns: 2; column-gap: 48px; } .toc li { break-inside: avoid; } }
 
-/* 오늘의 한 쌍: 연필로 적은 AI의 대답과 색연필로 동그라미 친 0개 */
-.pair { margin: 20px 0 22px; }
-.asked { font-weight: 700; margin-bottom: 4px; }
-.said { display: grid; grid-template-columns: 1fr auto; gap: 0 14px; align-items: center; border-top: 2px solid var(--ink); padding: 10px 0 12px; margin: 0; max-width: none; }
-.said span { grid-column: 1 / -1; font-size: 15px; color: var(--soft); }
-.said b { font-size: clamp(22px, 6.2vw, 30px); line-height: 1.3; letter-spacing: -.02em; }
-.said em { font-style: normal; font-size: 16px; white-space: nowrap; }
-.miss { border-bottom: 2px solid var(--ink); margin-bottom: 18px; }
-.miss strong { display: inline-block; color: var(--red); font-size: 20px; border: 3px solid var(--red); border-radius: 50% 46% 52% 44% / 58% 50% 56% 48%; padding: 1px 11px; transform: rotate(-2deg); }
+/* 오늘의 유행과 재생 창 */
+.star .name { font-size: clamp(30px, 8.6vw, 44px); line-height: 1.25; letter-spacing: -.03em; margin: 0 0 6px; }
+.when { display: block; font-size: 15px; color: var(--soft); }
+.aside { border-top: 2px solid var(--ink); padding-top: 14px; margin-top: 26px; }
+.tv { margin: 16px 0 20px; max-width: 620px; }
+.tv iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--ink); background: var(--ink); }
+.tv.tall iframe { width: min(100%, 270px); aspect-ratio: 9 / 16; }
+.tv figcaption { font-size: 14.5px; line-height: 1.55; color: var(--soft); margin-top: 6px; }
+.faces { display: grid; gap: 6px 36px; }
+.faces h3 { font-size: 22px; color: var(--ink); margin-top: 18px; }
+.toc.hot em { display: block; flex-basis: 100%; font-style: normal; font-size: 14.5px; color: var(--green); font-weight: 700; }
+.seen { list-style: none; margin: 0 0 10px; padding: 0; }
+.seen li { border-bottom: 1px solid var(--rule); padding: 8px 0; font-size: 16px; }
+@media (min-width: 860px) { .faces { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
 .zero { color: var(--red); }
-.toc.one { columns: 1; }
 .spread + .spread { border-top: 2px dashed var(--rule); }
 .wait { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; max-width: none; padding: 14px 18px; background: var(--ink); color: #fff; text-align: center; font-weight: 700; z-index: 4; }

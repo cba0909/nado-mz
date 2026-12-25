@@ -19,7 +19,7 @@ const size = (t) => `${Math.min(124, Math.floor(1000 / ([...t.replace(/ /g, '')]
 const wrap = (top, mid, sub, more = '') => `<div class="p"><p class="top"><span>${top}</span><span>나도MZ</span></p>${mid}<p class="sub">${sub}</p>${more}</div>`;
 const cell = (t) => `<div style="--c:${size(t)}">${cells(t, 'div')}</div>`;
 
-const jobs = { home: wrap('알림장', '<p class="big2">AI가 빠뜨린 요즘 놀이,<br>어른이 숙제로<br>받습니다</p>', '검사 도장은 아이가 찍습니다', `<div class="st">${stamp(3)}</div>`), assign: wrap('알림장', '<p class="big2">선생님이<br>숙제를 냈습니다</p>', '어른은 열어서 확인하세요') };
+const jobs = { home: wrap('알림장', '<p class="big2">AI가 빠뜨린 요즘 유행,<br>어른이 숙제로<br>받습니다</p>', '검사 도장은 아이가 찍습니다', `<div class="st">${stamp(3)}</div>`), assign: wrap('알림장', '<p class="big2">선생님이<br>숙제를 냈습니다</p>', '어른은 열어서 확인하세요') };
 for (const h of HOMEWORK) {
   jobs[h.slug] = wrap('오늘의 숙제', cell(h.title), h.short);
   for (const g of [0, 1, 2, 3]) jobs[`${h.slug}-${g}`] = wrap('숙제 검사 결과', cell(h.title), '나도 이 숙제 하기', `<div class="st">${stamp(g)}</div>`);

@@ -2,7 +2,7 @@ import { Book } from './book.js';
 import { SNAPSHOT } from './snapshot.js';
 import { QUESTIONS, isWeek } from './genrank.js';
 import { HOMEWORK, find, kindOf } from './homework.js';
-import { DEFAULTS, missedByAi, pick, readChoice, todayPair } from './pick.js';
+import { DEFAULTS, missedByAi, pick, readChoice, todayStar, trending } from './pick.js';
 import { ADULTS, EXAMS, aiAnswer, isAnswer, makeExam, readAnswer, score, sheetId } from './exam.js';
 import { SITUATIONS, findSituation } from './situations.js';
 import * as V from './views.js';
@@ -11,7 +11,7 @@ export { Book };
 
 const HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
-  'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'private, no-store',
 };
 const DEVICE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -67,8 +67,8 @@ async function route(req, env, url) {
   if (path === '/') {
     const data = await getData(env);
     return page(url, {
-      title: '나도MZ: AI가 빠뜨린 요즘 놀이, 어른이 숙제로 받습니다', desc: 'AI에게 놀거리를 물어도 나오지 않는 요즘 10대·20대의 놀이를 어른이 숙제로 받습니다. 같이 해 보고 검사 도장은 아이에게 받으세요. 부모, 이모, 삼촌을 위한 알림장입니다.',
-      canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: '나도MZ', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, pair: todayPair(data), missed: missedByAi(data) }),
+      title: trending().length ? '나도MZ: AI가 빠뜨린 요즘 유행, 어른이 숙제로 받습니다' : '나도MZ: 오늘은 어른이 숙제를 받습니다', desc: `${trending().length ? '치이카와부터 종이 강아지까지, 지금 SNS에서 퍼지는 것을 어른이 숙제로 받습니다.' : '10대·20대가 좋아하는 놀이를 어른이 숙제로 받습니다.'} 아이와 같이 해 보고 검사 도장은 아이에게 받으세요. 부모, 이모, 삼촌을 위한 알림장입니다.`,
+      canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: '나도MZ', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, star: todayStar(data), missed: missedByAi(data) }),
     }, 200, cookie);
   }
   if (path === '/today') {
@@ -86,7 +86,9 @@ async function route(req, env, url) {
     const hw = find(parts[1]); if (!hw) return missing(url);
     if (parts.length === 2) {
       const [data, book] = await Promise.all([getData(env), tryAsk(env, { op: 'hw', hw: hw.slug, device }, null)]);
-      const nearby = HOMEWORK.filter((h) => h !== hw && h.place.some((p) => hw.place.includes(p)) && kindOf(h) !== kindOf(hw)).slice(0, 3);
+      const near = (l) => l.filter((h) => h !== hw && h.place.some((p) => hw.place.includes(p)));
+      const at = HOMEWORK.indexOf(hw); const turn = (l) => l.map((_, i) => l[(i + at) % l.length]);
+      const nearby = [...turn(near(trending())).slice(0, 2), ...turn(near(HOMEWORK.filter((h) => kindOf(h) === 'steady')))].slice(0, 3);
       return page(url, { title: `${hw.title}: ${hw.short} | 나도MZ`, desc: `${hw.title} 하는 법 세 단계와 준비물, 아이에게 건넬 첫마디 "${hw.say}"`, og: hw.slug, canonical: path, body: V.homework({ hw, data, book, nearby }) }, 200, cookie);
     }
     if (parts[2] === 'done') {

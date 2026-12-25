@@ -1,15 +1,18 @@
-// 숙제 내용. 유행이라고 적은 것은 모두 기사 주소가 있다(news). 기사가 없으면 "꾸준한 놀거리"로만 보여 준다.
-// news.age: 기사나 조사에 10대·20대·Z세대가 하는 일로 나온 것만 true. 그렇지 않은 유행은 false로 두고 화면에도 그렇게 적는다.
-// look: 기사로 확인한 유행이 GenRank의 AI 답변에도 나왔는지 찾을 질문(q)과 낱말(words). near는 같지는 않지만 비슷한 이름.
+// 숙제 내용. 지금 SNS에서 퍼지는 것은 trends.js에 있다(올린 날짜와 조회 수가 근거).
+// news: 예전에 기사로 나온 놀이. 기사에 나올 때쯤이면 유행이 지났을 수 있어 "지금 유행"이라고 하지 않는다.
+// look: 그 놀이가 GenRank의 AI 답변에도 나왔는지 찾을 질문(q)과 낱말(words). near는 같지는 않지만 비슷한 이름.
 // time 분, money 0 안 들어요 / 1 간식값 / 2 체험비. 가격은 가게마다 달라 숫자로 적지 않는다.
+import { FRESH, TRENDS } from './trends.js';
+
 const SOCIAL = 'social-best-general';
-const DONGA = { name: '주간동아', date: '2026-07-24', url: 'https://v.daum.net/v/20260724070301235', age: true };
-const BIZ = { name: '비즈워치', date: '2026-12-25', url: 'https://news.bizwatch.co.kr/article/consumer/2026/12/23/0034', age: false };
+const DONGA = { name: '주간동아', date: '2026-07-24', url: 'https://v.daum.net/v/20260724070301235' };
+const BIZ = { name: '비즈워치', date: '2026-12-25', url: 'https://news.bizwatch.co.kr/article/consumer/2026/12/23/0034' };
 
 export const HOMEWORK = [
+  ...TRENDS,
   {
     slug: 'pen-deco', title: '볼펜 꾸미기', short: '볼펜에 구슬을 끼워 서로에게 선물하기', who: ['kid', 'teen', 'twenty'], place: ['home', 'out'], time: 120, money: 1,
-    news: { name: '세계일보', date: '2026-03-07', url: 'https://www.segye.com/newsView/20260304518053', age: true, say: '서울 동대문 재료 상가를 찾은 사람 대부분이 10~20대였다고 합니다. 볼펜에 구슬과 작은 장식을 끼워 자기만의 볼펜을 만듭니다.' },
+    news: { name: '세계일보', date: '2026-03-07', url: 'https://www.segye.com/newsView/20260304518053', say: '서울 동대문 재료 상가를 찾은 사람 대부분이 10~20대였다고 합니다. 볼펜에 구슬과 작은 장식을 끼워 자기만의 볼펜을 만듭니다.' },
     look: { q: SOCIAL, words: ['볼펜', '볼꾸'], near: ['꾸미기'] },
     steps: ['꾸미기용 볼펜과 구슬을 삽니다. 문구점이나 액세서리 재료 가게에 있습니다.', '서로의 볼펜을 만들어 줍니다. 상대가 좋아하는 색을 먼저 물어보세요.', '바꿔 갖고, 그 볼펜으로 서로에게 한 줄씩 씁니다.'],
     bring: '꾸미기용 볼펜 두 자루, 구멍 뚫린 구슬 한 줌', say: '내 볼펜 좀 골라 줘. 나 이런 거 진짜 못 고르거든.',
@@ -19,7 +22,7 @@ export const HOMEWORK = [
   },
   {
     slug: 'keycap-keyring', title: '키캡 키링', short: '딸깍거리는 열쇠고리 같이 고르기', who: ['kid', 'teen', 'twenty'], place: ['out'], time: 120, money: 1,
-    news: { name: '뉴시스', date: '2026-02-14', url: 'https://www.newsis.com/view/NISX20260213_0003514492', age: true, say: '동대문시장에서 초중고생과 대학생이 키보드 단추로 열쇠고리를 만드는 모습을 전했습니다.' },
+    news: { name: '뉴시스', date: '2026-02-14', url: 'https://www.newsis.com/view/NISX20260213_0003514492', say: '동대문시장에서 초중고생과 대학생이 키보드 단추로 열쇠고리를 만드는 모습을 전했습니다.' },
     look: { q: SOCIAL, words: ['키캡', '키링'] },
     steps: ['키캡 키링을 파는 문구점, 소품 가게, 재료 상가 가운데 가까운 곳을 찾습니다. 파는지 먼저 전화로 묻습니다.', '글자나 그림을 골라 서로의 이름, 별명, 놀리는 말을 만듭니다.', '가방에 달고, 돌아오는 길에 누가 더 많이 누르는지 봅니다.'],
     bring: '열쇠고리를 달 가방', say: '이거 왜 누르고 있으면 기분이 좋아? 나도 하나 골라 줘.',
@@ -28,7 +31,7 @@ export const HOMEWORK = [
   },
   {
     slug: 'cops-and-robbers', title: '경찰과 도둑', short: '온 식구가 공원에서 전력 질주', who: ['kid', 'teen', 'twenty'], place: ['out'], time: 120, money: 0,
-    news: { name: '데일리안', date: '2026-02-02', url: 'https://www.dailian.co.kr/news/view/1604693', age: true, say: '모임에 나온 사람들의 나이가 10대~20대 초반이었다고 합니다. 어른이 어릴 때 하던 그 놀이가 맞습니다.' },
+    news: { name: '데일리안', date: '2026-02-02', url: 'https://www.dailian.co.kr/news/view/1604693', say: '모임에 나온 사람들의 나이가 10대~20대 초반이었다고 합니다. 어른이 어릴 때 하던 그 놀이가 맞습니다.' },
     look: { q: SOCIAL, words: ['경찰과 도둑', '술래잡기'] },
     steps: ['낮에, 차가 다니지 않는 넓은 곳에서 네 명 이상 모입니다. 어디까지 뛸지 먼저 정합니다.', '경찰과 도둑으로 나누고 감옥 자리를 정합니다. 잡히면 감옥, 남은 도둑이 손을 치면 풀려납니다.', '10분 뒤 끝내고 역할을 바꿉니다. 어른은 준비 운동이 먼저입니다.'],
     bring: '운동화, 물, 아는 사람 네 명', say: '나 옛날에 이거 진짜 잘했어. 못 믿겠으면 잡아 봐.',
@@ -64,7 +67,7 @@ export const HOMEWORK = [
   },
   {
     slug: 'bookstore', title: '책 골라 주기', short: '서점에서 서로에게 한 권씩', who: ['teen', 'twenty'], place: ['out'], time: 120, money: 1,
-    news: { name: '위키트리', date: '2026-09-16', url: 'https://www.wikitree.co.kr/articles/1159851', age: true, say: '청년문화예술패스를 쓴 19~20세가 책에서는 소설, 시, 희곡을 많이 골랐다고 합니다. 읽는 것을 멋으로 여기는 "텍스트 힙"도 함께 소개했습니다.' },
+    news: { name: '위키트리', date: '2026-09-16', url: 'https://www.wikitree.co.kr/articles/1159851', say: '청년문화예술패스를 쓴 19~20세가 책에서는 소설, 시, 희곡을 많이 골랐다고 합니다. 읽는 것을 멋으로 여기는 "텍스트 힙"도 함께 소개했습니다.' },
     look: { q: SOCIAL, words: ['서점', '책방', '책 고르기'], near: ['도서관'] },
     steps: ['서점에서 10분 동안 흩어져 상대에게 줄 책을 고릅니다. 사지 않고 고르기만 해도 됩니다.', '왜 골랐는지 한 문장으로 말하며 건넵니다.', '받은 책의 아무 쪽이나 펴서 마음에 드는 한 줄을 읽어 줍니다.'],
     bring: '없음. 도서관도 좋습니다', say: '너한테 어울리는 책 한 권만 골라 줄게. 너도 내 거 골라 줘.',
@@ -73,7 +76,7 @@ export const HOMEWORK = [
   },
   {
     slug: 'store-combo', title: '편의점 조합', short: '아이가 짜 준 조합 그대로 먹어 보기', who: ['kid', 'teen', 'twenty'], place: ['home', 'out'], time: 30, money: 1,
-    news: { name: 'KB의 생각', date: '2026-11-27', url: 'https://kbthink.com/savings/moneyclass/teens-convenience-store.html', age: true, kind: '글', say: '용돈 카드 앱을 쓰는 초1~고3 1,500명에게 편의점에서 즐겨 먹는 조합을 물었더니, 컵라면과 삼각김밥을 같이 먹는 조합이 가장 많았다고 합니다.' },
+    news: { name: 'KB의 생각', date: '2026-11-27', url: 'https://kbthink.com/savings/moneyclass/teens-convenience-store.html', kind: '글', say: '용돈 카드 앱을 쓰는 초1~고3 1,500명에게 편의점에서 즐겨 먹는 조합을 물었더니, 컵라면과 삼각김밥을 같이 먹는 조합이 가장 많았다고 합니다.' },
     look: { q: SOCIAL, words: ['편의점 조합', '꿀조합'], near: ['편의점'] },
     steps: ['편의점에 같이 가서 아이에게 조합을 맡깁니다. 어른은 바구니만 듭니다.', '아이가 알려 주는 순서대로 섞습니다. 참견하지 않습니다.', '한 입 먹고 별점을 말합니다. 다음에는 어른이 어릴 때 먹던 조합을 하나 알려 줍니다.'],
     bring: '간식값, 휴지', say: '편의점에서 제일 맛있는 조합 하나만 짜 줘. 오늘은 네가 시키는 대로 먹을게.',
@@ -83,7 +86,7 @@ export const HOMEWORK = [
   },
   {
     slug: 'old-digicam', title: '서랍 속 디카', short: '옛날 디지털카메라를 꺼내 서로 찍어 주기', who: ['kid', 'teen', 'twenty'], place: ['home', 'out'], time: 120, money: 0,
-    news: { name: '한국경제', date: '2026-08-29', url: 'https://www.hankyung.com/article/202608288746H', age: true, say: '필름카메라와 오래된 디지털카메라를 찾는 20~30대를 다뤘습니다. 한 카메라 회사의 사진 행사에는 신청자 76명 가운데 69명이 10~30대였다고 합니다.' },
+    news: { name: '한국경제', date: '2026-08-29', url: 'https://www.hankyung.com/article/202608288746H', say: '필름카메라와 오래된 디지털카메라를 찾는 20~30대를 다뤘습니다. 한 카메라 회사의 사진 행사에는 신청자 76명 가운데 69명이 10~30대였다고 합니다.' },
     look: { q: SOCIAL, words: ['디카', '카메라'], near: ['사진 미션'] },
     steps: ['서랍과 상자를 뒤져 옛날 디지털카메라를 찾습니다. 충전기와 메모리 카드도 찾습니다. 없으면 휴대폰으로 해도 됩니다.', '켜지면 남아 있는 옛날 사진부터 같이 봅니다.', '서로 다섯 장씩 찍어 줍니다. 찍은 것은 지우지 않고 다 모아서 봅니다.'],
     bring: '집에 있는 디지털카메라, 충전기', say: '나 옛날에 쓰던 디카 어디 있을 텐데, 같이 찾아볼래?',
@@ -93,23 +96,13 @@ export const HOMEWORK = [
   },
   {
     slug: 'slow-run', title: '같이 달리기', short: '말할 수 있는 빠르기로 30분', who: ['teen', 'twenty'], place: ['out'], time: 30, money: 0,
-    news: { name: 'SK텔레콤 웹진', date: '2026-03-17', url: 'https://www.sktelecom.com/webzine/lib/insight_detail.do?index=87&currentPage=1&keyword=', age: true, kind: '글', say: '마라톤 대회에서 20~30대 참가자의 비중이 크게 늘었다고 합니다. 함께 달리는 모임은 전국에 2천 개가 넘는다고 적었습니다.' },
+    news: { name: 'SK텔레콤 웹진', date: '2026-03-17', url: 'https://www.sktelecom.com/webzine/lib/insight_detail.do?index=87&currentPage=1&keyword=', kind: '글', say: '마라톤 대회에서 20~30대 참가자의 비중이 크게 늘었다고 합니다. 함께 달리는 모임은 전국에 2천 개가 넘는다고 적었습니다.' },
     look: { q: SOCIAL, words: ['달리기', '러닝', '조깅'] },
     steps: ['차가 다니지 않는 길을 고르고 5분 걸으며 몸을 풉니다.', '3분 달리고 2분 걷기를 네 번, 모두 20분 합니다. 빠르기는 느린 사람에게 맞춥니다.', '5분 걸으며 숨을 고르고, 기록 화면이나 신발 사진을 한 장 남깁니다.'],
     bring: '운동화, 물', say: '나 3분만 뛰어도 숨차거든. 네가 옆에서 빠르기 좀 맞춰 줘.',
     words: [['러닝 크루', '같이 달리는 모임'], ['페이스', '달리는 빠르기'], ['런린이', '달리기를 막 시작한 사람']], dont: '"나 때는 운동장 열 바퀴"는 꺼내지 않기',
     care: '가슴이 아프거나 어지러우면 바로 멈추세요. 심장 질환이 있거나 오래 운동을 쉬었다면 걷기로 바꾸세요.',
     game: { title: '말하면서 달리기', text: '달리는 동안 짧게 한 마디씩 끝말잇기를 합니다. 숨이 차서 말이 끊기면 둘 다 바로 걷습니다.' },
-  },
-  {
-    slug: 'meringue-roll', title: '머랭롤', short: '지금 줄 서는 케이크, 소리까지 먹어 보기', who: ['kid', 'teen', 'twenty'], place: ['home', 'out'], time: 30, money: 1,
-    news: { ...BIZ, say: '2026년 디저트 유행의 마지막 차례로 머랭롤을 꼽았습니다. 구운 머랭에 생크림과 과일을 넣어 만 것입니다. CU는 12월 17일 피스타치오 맛을 냈고, 세븐일레븐은 12월 30일 딸기 맛을 낼 계획이라고 합니다.' },
-    look: { q: 'food-snacks-best-general-2', words: ['머랭'] },
-    steps: ['편의점 앱에서 찾아보거나 가게에 전화해 있는지 먼저 확인합니다. 없으면 다른 날로 미뤄도 됩니다.', '먹기 전에 조용히 하고, 칼이나 포크로 자르는 소리를 듣습니다.', '한 입씩 먹고 별점을 매깁니다. 동시에 손가락으로 보여 줍니다.'],
-    bring: '머랭롤 하나, 포크 두 개', say: '이거 소리가 좋다며? 조용히 해 봐, 내가 자른다.',
-    words: [['머랭', '달걀흰자와 설탕을 거품 낸 것'], ['ASMR', '듣기 좋은 작은 소리를 담은 영상'], ['오픈런', '문 열자마자 사려고 달려가는 것']], dont: '"이 돈이면 밥을 먹지"는 속으로만',
-    care: '달걀, 우유, 견과류가 들어 있을 수 있습니다. 포장의 알레르기 표시를 먼저 보세요.',
-    game: { title: '별점 동시에', text: '하나 둘 셋에 손가락으로 1~5점. 점수가 같으면 다음 디저트는 아이가 고릅니다.' },
   },
   {
     slug: 'dubai-cookie', title: '두쫀쿠', short: '반으로 갈라 속부터 보기', who: ['kid', 'teen', 'twenty'], place: ['home', 'out'], time: 30, money: 1,
@@ -123,7 +116,7 @@ export const HOMEWORK = [
   },
   {
     slug: 'pizza-rice-cake', title: '피자설기', short: '백설기에 피자 재료를 올려 데우기', who: ['kid', 'teen', 'twenty'], place: ['home'], time: 30, money: 1,
-    news: { name: '시사저널e', date: '2026-08-31', url: 'https://www.sisajournal-e.com/news/articleView.html?idxno=423406', age: false, say: '백설기에 토마토소스와 치즈, 피자 재료를 올린 떡입니다. 8월 말 평일 아침 떡집 앞에 50팀이 줄을 섰고, 10대부터 60대까지 있었다고 합니다. 그 뒤로 유행이 지났을 수 있습니다.' },
+    news: { name: '시사저널e', date: '2026-08-31', url: 'https://www.sisajournal-e.com/news/articleView.html?idxno=423406', say: '백설기에 토마토소스와 치즈, 피자 재료를 올린 떡입니다. 8월 말 평일 아침 떡집 앞에 50팀이 줄을 섰고, 10대부터 60대까지 있었다고 합니다. 그 뒤로 유행이 지났을 수 있습니다.' },
     look: { q: SOCIAL, words: ['설기'], near: ['떡볶이 만들기', '베이킹'] },
     steps: ['백설기 위에 토마토소스를 바르고 치즈를 올립니다. 나머지 재료는 아이가 고릅니다.', '전자레인지에 치즈가 녹을 때까지 30초씩 나눠 데웁니다.', '조금 식혀서 한 입씩 먹고, 떡인지 피자인지 투표합니다.'],
     bring: '백설기, 토마토소스, 피자 치즈, 올리고 싶은 재료', say: '떡에 피자를 올려 먹는다며? 이건 말이 되는지 같이 확인해 보자.',
@@ -241,10 +234,14 @@ export const HOMEWORK = [
 ];
 
 export const find = (slug) => HOMEWORK.find((h) => h.slug === slug) ?? null;
-export const kindOf = (hw) => (hw.news ? (hw.news.age ? 'young' : 'trend') : 'steady');
+const DAY = 86_400_000;
+/** 가장 최근 근거 */
+export const latest = (hw) => hw.seen.reduce((a, b) => (b.date > a.date ? b : a));
+/** now 지금 퍼지는 것 / past 기사에 나왔거나 근거가 오래된 것 / steady 꾸준한 놀거리. 마지막 근거가 45일을 넘기면 저절로 past가 된다. */
+export const kindOf = (hw, now = Date.now()) => (hw.seen ? (now - Date.parse(latest(hw).date) <= FRESH * DAY ? 'now' : 'past') : hw.news ? 'past' : 'steady');
 export const KIND = {
-  young: '기사나 조사에 10대·20대가 나온 유행',
-  trend: '요즘 유행 (10대·20대 것인지는 확인 못 함)',
+  now: '지금 SNS에서 퍼지는 것',
+  past: '전에 뜬 놀이 (지금은 지났을 수 있음)',
   steady: '꾸준한 놀거리',
 };
 export const TIME = { 30: '30분쯤', 120: '두 시간쯤', 240: '반나절' };
