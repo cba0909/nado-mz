@@ -170,6 +170,9 @@ test('한 주에 한 번만 받고, 실패하면 옛 자료와 날짜를 지킨�
   assert.match(await (await get(env, '/exam/jelly')).text(), /하리보 골드베렌/);
   mode = 'all'; book.setMeta('tried', 0); await worker.scheduled({}, env); assert.equal(calls, 3);
   book.setMeta('tried', 0); await worker.scheduled({}, env); assert.equal(calls, 3, '이번 주 자료가 있으면 부르지 않는다');
+  // 질문을 늘려 다시 올리면, 방금 시도했어도 새 질문의 자료를 바로 한 번 받는다
+  book.setMeta('tried', Date.now()); book.sql.exec("DELETE FROM snap WHERE q = 'youtube-best-general'"); await worker.scheduled({}, env); assert.equal(calls, 3, '같은 질문이면 12시간을 기다린다');
+  book.setMeta('asked', '옛 질문'); await worker.scheduled({}, env); assert.equal(calls, 4); assert.ok(book.latest()['youtube-best-general'].complete);
   // 시험 도중 주가 바뀌어도 시작한 주의 시험지로 채점한다
   const old = await (await get(env, '/exam/snack/result?w=2026-12-20-0&me=이모&a=abab&k=abab')).text();
   assert.match(old, /2026년 12월 20일 주/); assert.match(old, /비쵸비/);

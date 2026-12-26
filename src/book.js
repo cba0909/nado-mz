@@ -4,6 +4,7 @@ import { SNAPSHOT } from './snapshot.js';
 import { QUESTIONS, fetchAll, thisWeek } from './genrank.js';
 
 const HOUR = 3_600_000;
+const ASKED = Object.keys(QUESTIONS).join(',');
 const json = (v, status = 200) => Response.json(v, { status });
 
 export class Book {
@@ -33,16 +34,16 @@ export class Book {
     return out;
   }
 
-  /** 이번 주 자료가 없고, 마지막으로 시도한 지 12시간이 지났을 때만 부른다 */
+  /** 이번 주 자료가 없고, 마지막으로 시도한 지 12시간이 지났을 때만 부른다. 읽는 질문이 바뀌었으면 기다리지 않고 한 번 부른다. */
   due(now = Date.now()) {
     if (!this.env.GENRANK_API_KEY || this.busy) return false;
     const week = thisWeek(now);
     if (Object.values(this.latest()).every((d) => d.complete && d.rest && d.week >= week)) return false;
-    return now - Number(this.meta('tried') ?? 0) > 12 * HOUR;
+    return this.meta('asked') !== ASKED || now - Number(this.meta('tried') ?? 0) > 12 * HOUR;
   }
 
   refresh(now = Date.now()) {
-    this.setMeta('tried', now);
+    this.setMeta('tried', now); this.setMeta('asked', ASKED);
     this.busy = fetchAll(this.env.GENRANK_API_KEY, { fetcher: this.env.FETCHER ?? fetch, now }).then((got) => {
       for (const [q, d] of Object.entries(got)) {
         this.sql.exec('INSERT INTO snap (q, week, body) VALUES (?, ?, ?) ON CONFLICT (q, week) DO UPDATE SET body = excluded.body', q, d.week, JSON.stringify(d));
