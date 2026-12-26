@@ -6,6 +6,7 @@ import { DEFAULTS, missedByAi, pick, readChoice, todayStar, trending } from './p
 import { ADULTS, EXAMS, aiAnswer, isAnswer, makeExam, readAnswer, score, sheetId } from './exam.js';
 import { risingOf } from './rising.js';
 import { SITUATIONS, findSituation } from './situations.js';
+import { officeTube, whoseNow } from './survey.js';
 import * as V from './views.js';
 
 export { Book };
@@ -37,7 +38,7 @@ export default {
       return await route(req, env, url);
     } catch (e) {
       console.error('처리하지 못한 오류:', e.message);
-      return page(url, { title: '잠시 쉬는 시간입니다 | 나도MZ', desc: '잠시 뒤에 다시 열어 주세요.', noindex: true, body: V.message({ h: '잠시 쉬는 시간입니다', p: '화면을 만들다가 문제가 생겼습니다. 잠시 뒤에 다시 열어 주세요.' }) }, 500);
+      return page(url, { title: '잠시 쉬는 시간입니다 | 어른숙제장', desc: '잠시 뒤에 다시 열어 주세요.', noindex: true, body: V.message({ h: '잠시 쉬는 시간입니다', p: '화면을 만들다가 문제가 생겼습니다. 잠시 뒤에 다시 열어 주세요.' }) }, 500);
     }
   },
   async scheduled(_event, env) { await ask(env, { op: 'refresh' }); },
@@ -47,7 +48,7 @@ function page(url, view, status = 200, extra = {}) {
   return new Response(V.layout({ origin: url.origin, path: url.pathname + url.search, ...view }), { status, headers: { ...HEADERS, ...extra } });
 }
 const go = (url, to) => new Response(null, { status: 303, headers: { Location: new URL(to, url.origin).href, 'Cache-Control': 'no-store' } });
-const missing = (url, h = '그런 쪽은 없습니다', p = '주소가 바뀌었거나 잘못 적힌 것 같습니다.', status = 404) => page(url, { title: `${h} | 나도MZ`, desc: p, noindex: true, canonical: '/', body: V.message({ h, p }) }, status);
+const missing = (url, h = '그런 쪽은 없습니다', p = '주소가 바뀌었거나 잘못 적힌 것 같습니다.', status = 404) => page(url, { title: `${h} | 어른숙제장`, desc: p, noindex: true, canonical: '/', body: V.message({ h, p }) }, status);
 
 async function route(req, env, url) {
   const parts = url.pathname.split('/').filter(Boolean);
@@ -63,7 +64,7 @@ async function route(req, env, url) {
 
   if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (path === '/sitemap.xml') {
-    const all = ['/', '/assign', '/about', ...Object.keys(EXAMS).flatMap((k) => [`/ask/${k}`, `/exam/${k}`]), ...SITUATIONS.map((s) => `/when/${s.slug}`), ...HOMEWORK.map((h) => `/h/${h.slug}`)];
+    const all = ['/', '/found', '/assign', '/about', ...Object.keys(EXAMS).flatMap((k) => [`/ask/${k}`, `/exam/${k}`]), ...SITUATIONS.map((s) => `/when/${s.slug}`), ...HOMEWORK.map((h) => `/h/${h.slug}`)];
     return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${all.map((p) => `<url><loc>${url.origin}${p}</loc></url>`).join('')}</urlset>`, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
   }
   if (path === '/api/stats') { const s = await tryAsk(env, { op: 'stats' }, null); return Response.json(s ?? { error: '지금은 셀 수 없습니다' }, { status: s ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }); }
@@ -71,20 +72,20 @@ async function route(req, env, url) {
   if (path === '/') {
     const [data, mine] = await Promise.all([getData(env), getMine(env, device)]); const star = todayStar(data);
     return page(url, {
-      title: trending().length ? '나도MZ: AI가 빠뜨린 요즘 유행, 어른이 숙제로 받습니다' : '나도MZ: 오늘은 어른이 숙제를 받습니다', desc: `${trending().length ? '치이카와부터 종이 강아지까지, 지금 SNS에서 퍼지는 것을 어른이 숙제로 받습니다.' : '10대·20대가 좋아하는 놀이를 어른이 숙제로 받습니다.'} 아이와 같이 해 보고 검사 도장은 아이에게 받으세요. 부모, 이모, 삼촌을 위한 알림장입니다.`,
-      canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: '나도MZ', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, star, missed: missedByAi(data), mine: mine ?? [], tomorrow: tomorrowOf(data, star?.hw) }),
+      title: trending().length ? '어른숙제장: AI가 빠뜨린 요즘 유행, 어른이 숙제로 받습니다' : '어른숙제장: 오늘은 어른이 숙제를 받습니다', desc: `${trending().length ? '치이카와부터 종이 강아지까지, 지금 SNS에서 퍼지는 것을 어른이 숙제로 받습니다.' : '10대·20대가 좋아하는 놀이를 어른이 숙제로 받습니다.'} 아이와 같이 해 보고 검사 도장은 아이에게 받으세요. 부모, 이모, 삼촌을 위한 알림장입니다.`,
+      canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: '어른숙제장', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, star, missed: missedByAi(data), mine: mine ?? [], tomorrow: tomorrowOf(data, star?.hw) }),
     }, 200, cookie);
   }
   if (path === '/today') {
     const choice = readChoice(q); const data = await getData(env);
     const res = pick(choice, data, /^\d{1,3}$/.test(q.get('n') ?? '') ? Number(q.get('n')) : 0);
     const next = `/today?${new URLSearchParams({ ...choice, n: (res.turn + 1) % res.turns })}`;
-    return page(url, { title: `오늘의 숙제: ${res.list.map((x) => x.hw.title).join(', ')} | 나도MZ`, desc: '고른 조건에 맞는 숙제 세 개와 아이에게 건넬 첫마디.', noindex: true, canonical: '/', body: V.today({ choice, res, data, next }) }, 200, cookie);
+    return page(url, { title: `오늘의 숙제: ${res.list.map((x) => x.hw.title).join(', ')} | 어른숙제장`, desc: '고른 조건에 맞는 숙제 세 개와 아이에게 건넬 첫마디.', noindex: true, canonical: '/', body: V.today({ choice, res, data, next }) }, 200, cookie);
   }
   if (parts[0] === 'when' && parts.length === 2) {
     const s = findSituation(parts[1]); if (!s) return missing(url);
     const data = await getData(env);
-    return page(url, { title: `${s.title} | 나도MZ`, desc: s.desc, og: `when-${s.slug}`, canonical: path, body: V.situation({ s, res: pick(s.choice, data), data }) }, 200, cookie);
+    return page(url, { title: `${s.title} | 어른숙제장`, desc: s.desc, og: `when-${s.slug}`, canonical: path, body: V.situation({ s, res: pick(s.choice, data), data }) }, 200, cookie);
   }
   if (parts[0] === 'h' && parts.length <= 3 && parts.length > 1) {
     const hw = find(parts[1]); if (!hw) return missing(url);
@@ -93,37 +94,41 @@ async function route(req, env, url) {
       const near = (l) => l.filter((h) => h !== hw && h.place.some((p) => hw.place.includes(p)));
       const at = HOMEWORK.indexOf(hw); const turn = (l) => l.map((_, i) => l[(i + at) % l.length]);
       const nearby = [...turn(near(trending())).slice(0, 2), ...turn(near(HOMEWORK.filter((h) => kindOf(h) === 'steady')))].slice(0, 3);
-      return page(url, { title: `${hw.title}: ${hw.short} | 나도MZ`, desc: `${hw.title} 하는 법 세 단계와 준비물, 아이에게 건넬 첫마디 "${hw.say}"`, og: hw.slug, canonical: path, body: V.homework({ hw, data, book, nearby }) }, 200, cookie);
+      return page(url, { title: `${hw.title}: ${hw.short} | 어른숙제장`, desc: `${hw.title} 하는 법 세 단계와 준비물, 아이에게 건넬 첫마디 "${hw.say}"`, og: hw.slug, canonical: path, body: V.homework({ hw, data, book, nearby }) }, 200, cookie);
     }
     if (parts[2] === 'done') {
       const s = q.get('s'); if (!/^[0-3]$/.test(s ?? '')) return go(url, `/h/${hw.slug}`);
       const grade = Number(s); const data = await getData(env);
-      return page(url, { title: `${hw.title} 숙제, "${V.GRADE[grade].label}" | 나도MZ`, desc: `${hw.short}. 나도 같은 숙제를 받아 보세요.`, og: `${hw.slug}-${grade}`, noindex: true, canonical: `/h/${hw.slug}`, body: V.checked({ hw, grade, me: q.get('me') === '1', origin: url.origin, tomorrow: tomorrowOf(data, hw) }) });
+      return page(url, { title: `${hw.title} 숙제, "${V.GRADE[grade].label}" | 어른숙제장`, desc: `${hw.short}. 나도 같은 숙제를 받아 보세요.`, og: `${hw.slug}-${grade}`, noindex: true, canonical: `/h/${hw.slug}`, body: V.checked({ hw, grade, me: q.get('me') === '1', origin: url.origin, tomorrow: tomorrowOf(data, hw) }) });
     }
   }
   if (parts[0] === 'ask' && parts.length === 2) {
     const e = Object.hasOwn(EXAMS, parts[1]) ? EXAMS[parts[1]] : null; if (!e) return missing(url);
     const data = await getData(env); const rising = risingOf(parts[1]);
-    return page(url, { title: `지금 뜨는 ${e.subject}, AI도 알까 | 나도MZ`, desc: `${rising.length ? `요즘 SNS에서 뜨는 ${rising.slice(0, 3).map((x) => x.name).join(', ')}. ` : ''}"${QUESTIONS[e.q]}"라고 물었을 때 여러 AI가 말한 이름과 견줍니다.`, og: `ask-${parts[1]}`, canonical: path, body: V.asked({ id: parts[1], e, data, rising }) }, 200, cookie);
+    return page(url, { title: `지금 뜨는 ${e.subject}, AI도 알까 | 어른숙제장`, desc: `${rising.length ? `요즘 SNS에서 뜨는 ${rising.slice(0, 3).map((x) => x.name).join(', ')}. ` : ''}"${QUESTIONS[e.q]}"라고 물었을 때 여러 AI가 말한 이름과 견줍니다.`, og: `ask-${parts[1]}`, canonical: path, body: V.asked({ id: parts[1], e, data, rising }) }, 200, cookie);
+  }
+  if (path === '/found') {
+    const data = await getData(env); const f = whoseNow(data) ?? whoseNow(SNAPSHOT);
+    return page(url, { title: 'AI가 말한 요즘 가수, 누구의 요즘일까 | 어른숙제장', desc: `"요즘 가장 인기 있는 가수"를 물은 AI 답변 ${f.trials}개를 한국갤럽의 13~39세, 40대 이상 조사와 견줬습니다.`, og: 'found', canonical: path, body: V.found({ f, tube: officeTube(data), missed: missedByAi(data), hot: trending().length, data }) }, 200, cookie);
   }
   if (path === '/stamps') {
     const mine = await getMine(env, device);
-    return page(url, { title: '내 도장 | 나도MZ', desc: '지금까지 받은 숙제 도장을 모아 봅니다.', noindex: true, body: V.stamps({ mine: mine ?? [], failed: mine === null }) }, 200, cookie);
+    return page(url, { title: '내 도장 | 어른숙제장', desc: '지금까지 받은 숙제 도장을 모아 봅니다.', noindex: true, body: V.stamps({ mine: mine ?? [], failed: mine === null }) }, 200, cookie);
   }
-  if (path === '/assign') return page(url, { title: '어른에게 숙제 내기 | 나도MZ', desc: '10대·20대가 부모, 이모, 삼촌에게 숙제를 골라 보내는 알림장. 가입 없이 주소만 보내면 됩니다.', og: 'assign', canonical: path, body: V.assign({}) });
+  if (path === '/assign') return page(url, { title: '어른에게 숙제 내기 | 어른숙제장', desc: '10대·20대가 부모, 이모, 삼촌에게 숙제를 골라 보내는 알림장. 가입 없이 주소만 보내면 됩니다.', og: 'assign', canonical: path, body: V.assign({}) });
   if (path === '/notice') {
     const list = [...new Set(q.getAll('h'))].map(find).filter(Boolean);
     const from = V.FROM.includes(q.get('from')) ? q.get('from') : '조카'; const due = Object.hasOwn(V.DUE, q.get('due') ?? '') ? q.get('due') : 'weekend';
-    if (!list.length || list.length > 3) return page(url, { title: '어른에게 숙제 내기 | 나도MZ', desc: '숙제를 한 개에서 세 개까지 골라 주세요.', noindex: true, canonical: '/assign', body: V.assign({ error: list.length ? `숙제를 ${list.length}개 골랐습니다. 세 개까지만 남겨 주세요.` : '숙제를 하나 이상 골라 주세요.', from, due, picked: list.map((h) => h.slug) }) }, 400);
+    if (!list.length || list.length > 3) return page(url, { title: '어른에게 숙제 내기 | 어른숙제장', desc: '숙제를 한 개에서 세 개까지 골라 주세요.', noindex: true, canonical: '/assign', body: V.assign({ error: list.length ? `숙제를 ${list.length}개 골랐습니다. 세 개까지만 남겨 주세요.` : '숙제를 하나 이상 골라 주세요.', from, due, picked: list.map((h) => h.slug) }) }, 400);
     const link = new URL('/notice', url.origin); link.searchParams.set('from', from); link.searchParams.set('due', due); list.forEach((h) => link.searchParams.append('h', h.slug));
-    return page(url, { title: `${V.ga(from)} 숙제를 냈습니다 | 나도MZ`, desc: `${V.DUE[due]} 해 올 숙제: ${list.map((h) => h.title).join(', ')}`, og: 'assign', noindex: true, canonical: '/assign', body: V.notice({ from, due, list, me: q.get('me') === '1', url: link.href }) });
+    return page(url, { title: `${V.ga(from)} 숙제를 냈습니다 | 어른숙제장`, desc: `${V.DUE[due]} 해 올 숙제: ${list.map((h) => h.title).join(', ')}`, og: 'assign', noindex: true, canonical: '/assign', body: V.notice({ from, due, list, me: q.get('me') === '1', url: link.href }) });
   }
   if (parts[0] === 'exam' && Object.hasOwn(EXAMS, parts[1] ?? '') && (parts.length === 2 || (parts.length === 3 && ['kid', 'result'].includes(parts[2])))) {
     const id = parts[1]; const e = EXAMS[id];
     const who = ADULTS.includes(q.get('me')) ? q.get('me') : '엄마';
     if (parts.length === 2) {
       const exam = makeExam((await getData(env))[e.q]) ?? makeExam(SNAPSHOT[e.q]);
-      return page(url, { title: `우리 애 ${e.subject} 시험: 어른과 AI 중 누가 더 잘 알까 | 나도MZ`, desc: `아이가 고를 ${V.eul(e.subject)} 맞히는 네 문제. 정답은 아이가 정하고 AI도 같은 시험을 봅니다.`, og: `exam-${id}`, canonical: path, body: V.examPage({ id, e, exam, who }) }, 200, cookie);
+      return page(url, { title: `우리 애 ${e.subject} 시험: 어른과 AI 중 누가 더 잘 알까 | 어른숙제장`, desc: `아이가 고를 ${V.eul(e.subject)} 맞히는 네 문제. 정답은 아이가 정하고 AI도 같은 시험을 봅니다.`, og: `exam-${id}`, canonical: path, body: V.examPage({ id, e, exam, who }) }, 200, cookie);
     }
     // 채점하는 동안 주가 바뀌어도 시험지가 바뀌지 않게, 시험을 시작한 주의 자료를 다시 읽는다.
     const w = q.get('w') ?? ''; if (!isWeek(w.replace(/-0$/, ''))) return go(url, `/exam/${id}`);
@@ -131,17 +136,17 @@ async function route(req, env, url) {
     if (!exam) return missing(url, '그 주의 시험지가 없습니다', '오래된 시험지는 치웁니다. 이번 주 시험을 새로 봐 주세요.', 410);
     if (parts[2] === 'kid') {
       const a = readAnswer(q); if (!a) return go(url, `/exam/${id}`);
-      return page(url, { title: `${e.subject} 시험, 아이 차례 | 나도MZ`, desc: '정답은 아이가 정합니다.', og: `exam-${id}`, noindex: true, canonical: `/exam/${id}`, body: V.kidPage({ id, e, exam, who, a }) });
+      return page(url, { title: `${e.subject} 시험, 아이 차례 | 어른숙제장`, desc: '정답은 아이가 정합니다.', og: `exam-${id}`, noindex: true, canonical: `/exam/${id}`, body: V.kidPage({ id, e, exam, who, a }) });
     }
     if (parts[2] === 'result') {
       const a = q.get('a'); const k = readAnswer(q) ?? q.get('k');
       if (!isAnswer(a) || !isAnswer(k)) return go(url, `/exam/${id}`);
       const ai = aiAnswer(exam); const scores = { adult: score(k, a), ai: score(k, ai) };
       const link = new URL(`/exam/${id}/result`, url.origin); for (const [x, y] of Object.entries({ w, me: who, a, k })) link.searchParams.set(x, y);
-      return page(url, { title: `${e.subject} 시험: ${who} ${scores.adult}점, AI ${scores.ai}점 | 나도MZ`, desc: V.verdict(scores.adult, scores.ai, who), og: `score-${scores.adult}-${scores.ai}`, noindex: true, canonical: `/exam/${id}`, body: V.resultPage({ id, e, exam, who, a, k, ai, scores, own: q.get('own') === '1', url: link.href }) });
+      return page(url, { title: `${e.subject} 시험: ${who} ${scores.adult}점, AI ${scores.ai}점 | 어른숙제장`, desc: V.verdict(scores.adult, scores.ai, who), og: `score-${scores.adult}-${scores.ai}`, noindex: true, canonical: `/exam/${id}`, body: V.resultPage({ id, e, exam, who, a, k, ai, scores, own: q.get('own') === '1', url: link.href }) });
     }
   }
-  if (path === '/about') return page(url, { title: '자료와 개인정보 | 나도MZ', desc: '유행이라고 적는 기준, GenRank 자료를 쓰는 곳, 남기는 기록을 설명합니다.', canonical: path, body: V.about({ data: await getData(env) }) });
+  if (path === '/about') return page(url, { title: '자료와 개인정보 | 어른숙제장', desc: '유행이라고 적는 기준, GenRank 자료를 쓰는 곳, 남기는 기록을 설명합니다.', canonical: path, body: V.about({ data: await getData(env), stats: await tryAsk(env, { op: 'stats' }, null) }) });
   return missing(url);
 }
 

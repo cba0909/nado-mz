@@ -16,10 +16,10 @@ const extra = `body{width:1200px;height:630px;padding:34px;overflow:hidden}.p{ba
 .p::before{content:"";position:absolute;inset:0 auto 0 50px;width:7px;border:solid #d4213d;border-width:0 2px}.top{display:flex;justify-content:space-between;font-size:30px;font-weight:800;color:#17683f;margin:0;max-width:none}.big2{font:800 80px/1.28 var(--title);letter-spacing:-.04em;margin:0;max-width:none}.sub{font-size:38px;line-height:1.45;margin:0;font-weight:600;max-width:none}
 .cells{--cell:var(--c,120px)!important;margin:0}.cells>span:last-child{gap:16px 46px}.word{border-width:4px}.word i+i{border-left-width:4px}.st{position:absolute;right:46px;bottom:30px;width:290px;transform:rotate(-9deg)}.p:has(.up){justify-content:flex-start;gap:34px}.p:has(.up) .sub{margin-top:auto}.s{display:flex;align-items:baseline;gap:90px;font-size:56px;font-weight:800}.s b{font:400 230px/.9 var(--pen);color:#d4213d}`;
 const size = (t) => `${Math.min(124, Math.floor(1000 / ([...t.replace(/ /g, '')].length + 0.45 * (t.split(' ').length - 1))))}px`;
-const wrap = (top, mid, sub, more = '') => `<div class="p"><p class="top"><span>${top}</span><span>나도MZ</span></p>${mid}<p class="sub">${sub}</p>${more}</div>`;
+const wrap = (top, mid, sub, more = '') => `<div class="p"><p class="top"><span>${top}</span><span>어른숙제장</span></p>${mid}<p class="sub">${sub}</p>${more}</div>`;
 const cell = (t) => `<div style="--c:${size(t)}">${cells(t, 'div')}</div>`;
 
-const jobs = { home: wrap('알림장', '<p class="big2">AI가 빠뜨린 요즘 유행,<br>어른이 숙제로<br>받습니다</p>', '검사 도장은 아이가 찍습니다', `<div class="st">${stamp(3)}</div>`), assign: wrap('알림장', '<p class="big2">선생님이<br>숙제를 냈습니다</p>', '어른은 열어서 확인하세요') };
+const jobs = { home: wrap('알림장', '<p class="big2">AI가 빠뜨린 요즘 유행,<br>어른이 숙제로<br>받습니다</p>', '검사 도장은 아이가 찍습니다', `<div class="st">${stamp(3)}</div>`), found: wrap('AI 답변과 조사를 견줬더니', '<p class="big2">AI가 말한<br>요즘 가수,<br>누구의 요즘일까요</p>', '13~39세와 40대 이상의 조사와 견줬습니다'), assign: wrap('알림장', '<p class="big2">선생님이<br>숙제를 냈습니다</p>', '어른은 열어서 확인하세요') };
 for (const h of HOMEWORK) {
   jobs[h.slug] = wrap('오늘의 숙제', cell(h.title), h.short);
   for (const g of [0, 1, 2, 3]) jobs[`${h.slug}-${g}`] = wrap('숙제 검사 결과', cell(h.title), '나도 이 숙제 하기', `<div class="st up">${stamp(g)}</div>`);

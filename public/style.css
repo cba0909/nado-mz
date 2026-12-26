@@ -55,6 +55,8 @@ p { margin: 0 0 12px; max-width: 38em; text-wrap: pretty; }
 /* 색연필로 쓴 말 */
 .pen { font: 400 27px/1.2 var(--pen); color: var(--red); letter-spacing: -.01em; }
 p.pen { margin: 0 0 12px; }
+p.pen a { text-decoration-color: currentColor; text-decoration-thickness: 1px; }
+p.pen a:hover { color: var(--ink); }
 
 /* 국어 공책 네모 칸 */
 .cells { margin: 0 0 12px; line-height: 1; font-size: calc(var(--cell) * .66); letter-spacing: 0; }
@@ -100,7 +102,7 @@ form > .pencil { margin-top: 22px; }
 .week li:first-child span { color: var(--red); }
 .week i { font: 400 23px/46px var(--pen); color: var(--soft); display: block; }
 .week .mini { width: 100%; height: 46px; padding: 3px; transform: rotate(-7deg); }
-.week .now span { background: var(--green); color: #fff; }
+.week li.now span { background: var(--green); color: #fff; }
 .week .now i { color: var(--ink); }
 .next { margin: 12px 0 0; display: flex; gap: 10px; align-items: baseline; }
 .next b { font-size: 18px; }
@@ -126,13 +128,16 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .toc span { color: var(--soft); font-size: 16px; }
 .toc a:hover b, .hot a:hover b, .topics a:hover b { text-decoration: underline; }
 .hot { border-top: 2px solid var(--green); }
-.hot a { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; min-height: 66px; padding: 8px 0; border-bottom: 1px solid var(--rule); text-decoration: none; font-size: 15.5px; line-height: 1.4; color: var(--soft); }
-.hot a::after { content: "›"; grid-column: 4; font-size: 24px; line-height: 1; color: var(--green); padding-left: 10px; }
+.hot li { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--rule); }
+.hot li > a:first-child { display: grid; grid-template-columns: 40px 1fr; align-items: center; min-height: 66px; padding: 8px 0; text-decoration: none; font-size: 15.5px; line-height: 1.4; color: var(--soft); }
 .hot b { display: block; font: 800 19px/1.4 var(--title); letter-spacing: -.03em; color: var(--ink); }
 .hot .n { font: 400 30px/1 var(--pen); color: var(--green); }
 .hot .n .mini { width: 34px; margin-left: -4px; transform: rotate(-8deg); }
-.hot .ai { font-weight: 800; font-size: 16px; padding-left: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.hot .ai { display: grid; align-content: center; justify-items: end; min-width: 74px; font-weight: 800; font-size: 16px; line-height: 1.3; padding-left: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
 .hot .ai.zero { color: var(--red); }
+.hot .ai { text-decoration: none; }
+.hot .ai small { text-decoration: underline; text-decoration-color: var(--rule); margin-top: 3px; }
+.hot .ai small, .num small { display: block; font-weight: 400; font-size: 14px; color: var(--soft); }
 .hot + .note { margin-top: 14px; }
 .topics { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; border-top: 2px solid var(--green); margin-top: 14px; }
 .topics a { display: block; padding: 10px 0 11px; min-height: 100%; border-bottom: 1px solid var(--rule); text-decoration: none; line-height: 1.45; }
@@ -175,7 +180,8 @@ details .plain li:last-child, details .seen li:last-child { border-bottom: 0; }
 .count b { font: 800 19px/1.4 var(--title); letter-spacing: -.03em; }
 .count small { display: block; font: 400 15px/1.4 "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; letter-spacing: 0; color: var(--soft); }
 .count p { align-items: flex-end; }
-.count p > span { font-weight: 800; }
+.count .num { font-weight: 800; text-align: right; min-height: 44px; }
+.count .num.zero, .chip.zero { color: var(--red); }
 .tally { display: block; width: 100%; height: auto; }
 
 /* 도장과 검사판 */
@@ -262,6 +268,24 @@ details .plain li:last-child, details .seen li:last-child { border-bottom: 0; }
 .seen li { border-bottom: 1px solid var(--rule); padding: 9px 0; font-size: 16px; }
 .wait { position: fixed; left: 0; right: 0; bottom: calc(var(--bar) + env(safe-area-inset-bottom)); margin: 0; max-width: none; padding: 14px 18px; background: var(--ink); color: #fff; text-align: center; font-weight: 700; z-index: 6; }
 
+/* 자료에서 찾은 것: 조사 순위 옆에 AI 답변 수를 색연필 줄로 긋는다 */
+.found { border-top: 2px solid var(--green); margin-top: 30px; padding-top: 18px; }
+.found h2 { margin-top: 0; text-wrap: balance; }
+.found p { margin: 0 0 6px; }
+.ranks { display: grid; gap: 30px; margin: 26px 0 20px; }
+.rank { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.rank thead th { font-size: 14px; font-weight: 400; color: var(--soft); text-align: left; padding: 4px 0; border-bottom: 2px solid var(--green); }
+.rank td, .rank tbody th { border-bottom: 1px solid var(--rule); padding: 0; height: 46px; text-align: left; white-space: nowrap; }
+.rank tbody th { font: 800 18px/1.3 var(--title); letter-spacing: -.03em; }
+.rank tbody th i { display: inline-block; width: 28px; font: 400 26px/1 var(--pen); color: var(--green); }
+.rank tbody tr:first-child th, .rank tbody tr:first-child td { height: 58px; }
+.rank tbody tr:first-child th { font-size: 20px; }
+.rank td:nth-child(2) { width: 58px; }
+.rank td:last-child, .rank thead th:last-child { border-left: 1px solid var(--rule); padding-left: 10px; }
+.rank td:last-child { width: 128px; }
+.rank td a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-weight: 800; }
+.rank .bar { width: 64px; height: 14px; }
+@media (max-width: 350px) { .rank .bar { width: 44px; } .rank td:last-child { width: 108px; } }
 @media (min-width: 860px) {
   :root { --left: 68px; --right: 50px; --bar: 0px; }
   body { font-size: 18px; }
@@ -288,6 +312,9 @@ details .plain li:last-child, details .seen li:last-child { border-bottom: 0; }
   .hot, .toc { columns: 2; column-gap: 56px; }
   .hot li, .toc li { break-inside: avoid; }
   .hot { border-top: 0; }
+  .ranks { grid-template-columns: 1fr 1fr; gap: 56px; }
+  .rank td:last-child { width: 200px; }
+  .rank .bar { width: 130px; }
   .topics { grid-template-columns: repeat(4, 1fr); gap: 0 32px; }
   .faces { grid-auto-columns: minmax(260px, 1fr); }
   .exam label span { min-height: 96px; font-size: 19px; }

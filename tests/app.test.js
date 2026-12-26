@@ -10,8 +10,9 @@ import { FORM, lookUp, missedByAi, pick, rank, todayStar, trending } from '../sr
 import { EXAMS, aiAnswer, distinct, makeExam, score } from '../src/exam.js';
 import { SNAPSHOT } from '../src/snapshot.js';
 import { QUESTIONS, fetchAll, nameUrl, parseResult, thisWeek, usable } from '../src/genrank.js';
+import { SURVEY, whoseNow } from '../src/survey.js';
 import { SITUATIONS } from '../src/situations.js';
-import { tally, verdict } from '../src/views.js';
+import { found, tally, verdict } from '../src/views.js';
 
 const root = join(import.meta.dirname, '..');
 const O = 'https://mz.example';
@@ -132,7 +133,7 @@ test('새 자료: 첫 화면의 오늘의 유행, 새로 나온 이름, 이름 �
   const put = (w, names) => { for (const q of Object.keys(QUESTIONS)) { const { data } = parseResult(result(q, w, names)); book.sql.exec('INSERT INTO snap (q, week, body) VALUES (?, ?, ?)', q, w, JSON.stringify(data)); } };
   assert.match(await (await get(env, '/ask/play')).text(), /저장해 둔 일부 이름만/);
   put('2026-12-13', NAMES);
-  if (week > '2026-12-13') assert.match(await (await get(env, '/')).text(), /지난번 자료를 보여 줍니다/);
+  if (week > '2026-12-13') assert.match(await (await get(env, '/')).text(), /지난번 자료입니다/);
   put(week, [...NAMES, '처음 나온 놀이']);
   const home = await (await get(env, '/')).text();
   if (trending().length) { assert.match(home, /AI가 빠뜨린 요즘 유행,<br>/); assert.match(home, /AI 답변 24개 가운데 <b class="zero">한 번도/); assert.ok(home.includes(nameUrl('s0'))); } assert.doesNotMatch(home, /지난번 자료를/);
@@ -288,4 +289,22 @@ test('점수와 말이 맞는다', () => {
 test('공개할 파일에 비밀이나 이 PC의 자리가 없다', () => {
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (['node_modules', 'data', 'og', '.git', '.wrangler'].includes(e.name) ? [] : e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
   for (const f of walk(root)) assert.doesNotMatch(readFileSync(f, 'utf8'), new RegExp(['gr_\\w{16}', 'C:.Us' + 'ers', '@gm' + 'ail', 'AI-T' + 'eam'].join('|')), f);
+});
+
+test('발견: 조사와 견준 문장은 자료에서 계산하고, 자료가 바뀌면 말도 바뀐다', async () => {
+  const mk = (list, complete = true) => ({ [SURVEY.q]: { week: '2026-12-20', complete, items: list.map(([name, mentions]) => ({ name, slug: '', mentions, trials: 24 })), rest: [] } });
+  const f = whoseNow(mk([['임영웅', 12], ['방탄소년단', 20], ['aespa', 3]])); assert.equal(f.strong, true); assert.equal(f.young[4].mentions, 3); assert.equal(f.old[3].mentions, 0); assert.equal(f.old[3].known, true);
+  assert.equal(whoseNow(mk([['임영웅', 11], ['방탄소년단', 20]])).strong, false, '절반이 안 되면 내세우지 않는다');
+  assert.equal(whoseNow(mk([['임영웅', 19]], false)).old[3].known, false, '일부만 받았으면 0개라고 하지 않는다'); assert.equal(whoseNow({}), null);
+  assert.match(String(found({ f: whoseNow(mk([['아이브', 5]], false)), tube: null, missed: [], hot: 0, data: {} })), /아직 말할 수 없습니다/);
+  for (const k of ['young', 'old']) { const p = SURVEY[k].top.map((x) => x[1]); assert.equal(p.length, 10); assert.deepEqual(p, [...p].sort((x, y) => y - x)); }
+  const t = await (await get(makeEnv().env, '/found')).text(); assert.match(t, /gallup\.co\.kr/); assert.match(t, /질문이 똑같지는 않습니다/); assert.match(t, /genrank\.com\/ko-kr\/q\/music-best-general-2/);
+});
+
+test('숫자 옆 원문: AI 답변 수를 누르면 GenRank로 가고, 자료 상태를 화면에 적는다', async () => {
+  const { env, settle } = makeEnv({ key: 'k', fetcher: async () => new Response('x', { status: 500 }) });
+  await get(env, '/'); await settle();
+  const about = await (await get(env, '/about')).text(); assert.match(about, /지금 자료 상태/); assert.match(about, /받지 못했습니다|일부 이름만/);
+  const home = await (await get(env, '/')).text();
+  for (const m of home.matchAll(/<a class="(?:ai|num|chip) [^"]*" href="([^"]+)"/g)) assert.match(m[1], /^https:\/\/www\.genrank\.com\/ko-kr\/[qe]\//);
 });
