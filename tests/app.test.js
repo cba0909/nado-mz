@@ -308,3 +308,9 @@ test('숫자 옆 원문: AI 답변 수를 누르면 GenRank로 가고, 자료 �
   const home = await (await get(env, '/')).text();
   for (const m of home.matchAll(/<a class="(?:ai|num|chip) [^"]*" href="([^"]+)"/g)) assert.match(m[1], /^https:\/\/www\.genrank\.com\/ko-kr\/[qe]\//);
 });
+
+test('일부 자료뿐이면 첫 화면이 있지도 않은 "오른쪽 숫자"를 말하지 않는다', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 429 }));
+  const { env } = makeEnv(); const x = await (await get(env, '/')).text();
+  assert.match(x, /AI 답변 수를 적지 않았습니다/); assert.doesNotMatch(x, /오른쪽 숫자는/);
+});
