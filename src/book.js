@@ -76,11 +76,11 @@ export class Book {
         return json(r ? JSON.parse(r.body) : null);
       }
       case 'hw': return json({ ...this.counts(m.hw), mine: this.rows('SELECT grade FROM mark WHERE hw = ? AND device = ?', m.hw, m.device ?? '')[0]?.grade ?? null, myVote: this.rows('SELECT v FROM vote WHERE hw = ? AND device = ?', m.hw, m.device ?? '')[0]?.v ?? null });
-      // 같은 기기가 다시 누르면 줄이 늘지 않고 도장만 바뀐다.
-      case 'mark': this.sql.exec('INSERT INTO mark (hw, device, grade, at) VALUES (?, ?, ?, ?) ON CONFLICT (hw, device) DO UPDATE SET grade = excluded.grade', m.hw, m.device, m.grade, Date.now()); return json(this.counts(m.hw));
+      // 같은 기기가 다시 누르면 줄이 늘지 않고 도장과 찍은 날만 바뀐다.
+      case 'mark': this.sql.exec('INSERT INTO mark (hw, device, grade, at) VALUES (?, ?, ?, ?) ON CONFLICT (hw, device) DO UPDATE SET grade = excluded.grade, at = excluded.at', m.hw, m.device, m.grade, Date.now()); return json(this.counts(m.hw));
       case 'vote': this.sql.exec('INSERT INTO vote (hw, device, v) VALUES (?, ?, ?) ON CONFLICT (hw, device) DO UPDATE SET v = excluded.v', m.hw, m.device, m.v); return json(this.counts(m.hw));
       case 'seen': this.sql.exec('INSERT INTO seen (device, at) VALUES (?, ?) ON CONFLICT (device) DO NOTHING', m.device, Date.now()); return json({ ok: true });
-      case 'mine': return json(this.rows('SELECT hw, grade FROM mark WHERE device = ?', m.device));
+      case 'mine': return json(this.rows('SELECT hw, grade, at FROM mark WHERE device = ?', m.device));
       case 'stats': return json({
         got: this.rows('SELECT COUNT(*) AS n FROM seen')[0].n,
         did: this.rows('SELECT COUNT(DISTINCT device) AS n FROM mark')[0].n,

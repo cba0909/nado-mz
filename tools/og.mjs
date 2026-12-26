@@ -13,8 +13,8 @@ const { chromium } = await import(pathToFileURL(pw).href);
 const out = join(import.meta.dirname, '..', 'public', 'og'); mkdirSync(out, { recursive: true });
 const css = readFileSync(join(import.meta.dirname, '..', 'public', 'style.css'), 'utf8');
 const extra = `body{width:1200px;height:630px;padding:34px;overflow:hidden}.p{background:#fff;height:562px;padding:44px 60px 40px 92px;position:relative;display:flex;flex-direction:column;justify-content:space-between}
-.p::before{content:"";position:absolute;inset:0 auto 0 50px;width:7px;border:solid #d4213d;border-width:0 2px}.top{display:flex;justify-content:space-between;font-size:30px;font-weight:800;color:#1c7a4c;margin:0;max-width:none}.big2{font-size:84px;line-height:1.2;font-weight:800;letter-spacing:-.04em;margin:0;max-width:none}.sub{font-size:38px;line-height:1.45;margin:0;font-weight:600;max-width:none}
-.cells{--cell:var(--c,120px)!important;margin:0}.cells>span:last-child{gap:16px 46px}.word{border-width:4px}.word i+i{border-left-width:4px}.st{position:absolute;right:46px;bottom:30px;width:290px;transform:rotate(-9deg)}.s{display:flex;gap:90px;font-size:56px;font-weight:800}.s b{font-size:190px;color:#d4213d;line-height:1;letter-spacing:-.05em}`;
+.p::before{content:"";position:absolute;inset:0 auto 0 50px;width:7px;border:solid #d4213d;border-width:0 2px}.top{display:flex;justify-content:space-between;font-size:30px;font-weight:800;color:#17683f;margin:0;max-width:none}.big2{font:800 80px/1.28 var(--title);letter-spacing:-.04em;margin:0;max-width:none}.sub{font-size:38px;line-height:1.45;margin:0;font-weight:600;max-width:none}
+.cells{--cell:var(--c,120px)!important;margin:0}.cells>span:last-child{gap:16px 46px}.word{border-width:4px}.word i+i{border-left-width:4px}.st{position:absolute;right:46px;bottom:30px;width:290px;transform:rotate(-9deg)}.p:has(.up){justify-content:flex-start;gap:34px}.p:has(.up) .sub{margin-top:auto}.s{display:flex;align-items:baseline;gap:90px;font-size:56px;font-weight:800}.s b{font:400 230px/.9 var(--pen);color:#d4213d}`;
 const size = (t) => `${Math.min(124, Math.floor(1000 / ([...t.replace(/ /g, '')].length + 0.45 * (t.split(' ').length - 1))))}px`;
 const wrap = (top, mid, sub, more = '') => `<div class="p"><p class="top"><span>${top}</span><span>나도MZ</span></p>${mid}<p class="sub">${sub}</p>${more}</div>`;
 const cell = (t) => `<div style="--c:${size(t)}">${cells(t, 'div')}</div>`;
@@ -22,17 +22,18 @@ const cell = (t) => `<div style="--c:${size(t)}">${cells(t, 'div')}</div>`;
 const jobs = { home: wrap('알림장', '<p class="big2">AI가 빠뜨린 요즘 유행,<br>어른이 숙제로<br>받습니다</p>', '검사 도장은 아이가 찍습니다', `<div class="st">${stamp(3)}</div>`), assign: wrap('알림장', '<p class="big2">선생님이<br>숙제를 냈습니다</p>', '어른은 열어서 확인하세요') };
 for (const h of HOMEWORK) {
   jobs[h.slug] = wrap('오늘의 숙제', cell(h.title), h.short);
-  for (const g of [0, 1, 2, 3]) jobs[`${h.slug}-${g}`] = wrap('숙제 검사 결과', cell(h.title), '나도 이 숙제 하기', `<div class="st">${stamp(g)}</div>`);
+  for (const g of [0, 1, 2, 3]) jobs[`${h.slug}-${g}`] = wrap('숙제 검사 결과', cell(h.title), '나도 이 숙제 하기', `<div class="st up">${stamp(g)}</div>`);
 }
 for (const s of SITUATIONS) jobs[`when-${s.slug}`] = wrap('이런 날의 숙제', cell(s.cell), s.title);
 for (const [k, e] of Object.entries(EXAMS)) jobs[`exam-${k}`] = wrap('우리 애 입맛 시험', cell(`${e.subject} 시험`), '정답은 아이가 정합니다. AI도 같은 시험을 봅니다.');
 for (const [k, e] of Object.entries(EXAMS)) jobs[`ask-${k}`] = wrap(`지금 뜨는 ${e.subject}`, `<p class="big2">${QUESTIONS[e.q]}</p>`, 'AI의 대답과 요즘 뜨는 것을 견줍니다');
-for (const a of [0, 25, 50, 75, 100]) for (const b of [0, 25, 50, 75, 100]) jobs[`score-${a}-${b}`] = wrap('우리 애 입맛 시험 성적표', `<div class="s"><span>어른 <b>${a}</b></span><span>AI <b>${b}</b></span></div>`, a > b ? '어른이 AI를 이겼습니다' : a === b ? '어른과 AI가 비겼습니다' : 'AI가 이겼습니다. 나머지 공부 필요');
+for (const a of [0, 25, 50, 75, 100]) for (const b of [0, 25, 50, 75, 100]) jobs[`score-${a}-${b}`] = wrap('우리 애 입맛 시험 성적표', `<div class="s"><span>어른 <b>${a}</b>점</span><span>AI <b>${b}</b>점</span></div>`, a > b ? '어른이 AI를 이겼습니다' : a === b ? '어른과 AI가 비겼습니다' : 'AI가 이겼습니다. 나머지 공부 필요');
 
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
 let n = 0;
 for (const [name, body] of Object.entries(jobs)) {
-  await p.setContent(`<!DOCTYPE html><html lang="ko"><style>${css}${extra}</style><body>${body}</body></html>`);
+  await p.setContent(`<!DOCTYPE html><html lang="ko"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@800&family=Nanum+Pen+Script&display=block"><style>${css}${extra}</style><body>${body}</body></html>`);
+  await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: join(out, `${name}.png`) }); n++;
 }
 await b.close(); console.log(`그림 ${n}장`);

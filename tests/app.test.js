@@ -11,7 +11,7 @@ import { EXAMS, aiAnswer, distinct, makeExam, score } from '../src/exam.js';
 import { SNAPSHOT } from '../src/snapshot.js';
 import { QUESTIONS, fetchAll, nameUrl, parseResult, thisWeek, usable } from '../src/genrank.js';
 import { SITUATIONS } from '../src/situations.js';
-import { verdict } from '../src/views.js';
+import { tally, verdict } from '../src/views.js';
 
 const root = join(import.meta.dirname, '..');
 const O = 'https://mz.example';
@@ -135,7 +135,7 @@ test('새 자료: 첫 화면의 오늘의 유행, 새로 나온 이름, 이름 �
   if (week > '2026-12-13') assert.match(await (await get(env, '/')).text(), /지난번 자료를 보여 줍니다/);
   put(week, [...NAMES, '처음 나온 놀이']);
   const home = await (await get(env, '/')).text();
-  if (trending().length) { assert.match(home, /AI가 빠뜨린<br>요즘 유행/); assert.match(home, /AI 답변 24개 가운데 <b class="zero">한 번도/); assert.ok(home.includes(nameUrl('s0'))); } assert.doesNotMatch(home, /지난번 자료를/);
+  if (trending().length) { assert.match(home, /AI가 빠뜨린 요즘 유행,<br>/); assert.match(home, /AI 답변 24개 가운데 <b class="zero">한 번도/); assert.ok(home.includes(nameUrl('s0'))); } assert.doesNotMatch(home, /지난번 자료를/);
   const ask = await (await get(env, '/ask/play')).text();
   assert.match(ask, /AI의 답에 새로 나온 이름/); assert.match(ask, /처음 나온 놀이/); if (trending().length) assert.match(ask, /한 번도<\/b> 나오지 않았습니다/);
   assert.equal(nameUrl('방-꾸미기'), 'https://www.genrank.com/ko-kr/e/%EB%B0%A9-%EA%BE%B8%EB%AF%B8%EA%B8%B0'); assert.equal(book.latest()[S].fresh.since, '2026-12-13');
@@ -194,6 +194,23 @@ test('해봤다: 같은 기기는 여러 번 눌러도 한 명', async () => {
   assert.match(await (await get(env, '/h/bowling')).text(), /지금까지 2명이 이 숙제를 했고, 1명이/);
   assert.match(await (await get(env, '/stamps', ID)).text(), /가운데 1개를 했습니다/);
   assert.deepEqual(db.prepare('PRAGMA table_info(mark)').all().map((c) => c.name), ['hw', 'device', 'grade', 'at']);
+});
+
+test('검사표: 한국 날짜로 오늘과 이번 주 칸에 도장이 찍히고, 지난주 도장은 내 도장에만 남는다', async (t) => {
+  const day = 86_400_000; const sat = Date.parse('2026-12-26T14:30:00Z'); // 한국은 토요일 밤 11시 30분
+  t.mock.timers.enable({ apis: ['Date'], now: sat }); const { env, db } = makeEnv(); const home = async () => (await get(env, '/', ID)).text();
+  let x = await home(); assert.match(x, /12월 26일 <span>토요일/); assert.match(x, /아이확인<\/span><i>아직/); assert.match(x, /class="now" aria-current="date"><span>토<\/span><i>26/); if (trending().length > 1) assert.match(x, /내일 숙제/);
+  await send(env, '/h/bowling/check', { grade: '3' }, ID); x = await home();
+  assert.match(x, /아이확인<\/span><svg class="mini g3"/); assert.match(x, /<span>토<\/span><svg class="mini g3"/); assert.match(x, /도장 1개를 받았습니다/);
+  t.mock.timers.setTime(sat + 3_600_000); x = await home(); // 한 시간 뒤는 일요일, 새 주
+  assert.match(x, /12월 27일 <span>일요일/); assert.match(x, /아이확인<\/span><i>아직/); assert.doesNotMatch(x, /<svg class="mini/); assert.match(await (await get(env, '/stamps', ID)).text(), /가운데 1개를 했습니다/);
+  await send(env, '/h/bowling/check', { grade: '1' }, ID); assert.equal(db.prepare('SELECT at FROM mark').get().at, sat + 3_600_000); assert.match(await home(), /mini g1/);
+  t.mock.timers.setTime(sat + 8 * day); assert.doesNotMatch(await home(), /<svg class="mini/);
+});
+
+test('공책 칸: 답변 수만큼 칸을 긋고 나온 수만큼만 칠한다', () => {
+  for (const [n, total] of [[0, 24], [19, 24], [24, 24], [3, 30]]) { const [box, pen] = String(tally(n, total, '이름')).split('</g><g'); assert.equal(box.match(/<path/g).length, total); assert.equal((pen.match(/<path/g) ?? []).length, n); }
+  assert.match(String(tally(1, 24, '<b>"')), /aria-label="&lt;b&gt;&quot;: AI 답변 24개 가운데 1개"/);
 });
 
 test('막기: 쿠키 없음, 다른 사이트, 이상한 값, 너무 잦은 누름', async () => {

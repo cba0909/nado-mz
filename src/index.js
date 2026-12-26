@@ -12,7 +12,7 @@ export { Book };
 
 const HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
-  'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.instagram.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.instagram.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'private, no-store',
 };
 const DEVICE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -25,6 +25,9 @@ async function ask(env, msg) {
 }
 /** 저장소가 멈춰도 화면은 나온다. 대신 쓸 값을 함께 받는다. */
 const tryAsk = (env, msg, other) => ask(env, msg).catch((e) => { console.log('저장소 오류:', e.message); return other; });
+const getMine = async (env, device) => (device ? await tryAsk(env, { op: 'mine', device }, null) : []);
+/** 내일 첫 화면에 오를 숙제 */
+const tomorrowOf = (data, today) => { const n = todayStar(data, Date.now() + 86_400_000)?.hw; return n && n !== today ? n : null; };
 const getData = (env) => tryAsk(env, { op: 'data' }, SNAPSHOT);
 
 export default {
@@ -66,10 +69,10 @@ async function route(req, env, url) {
   if (path === '/api/stats') { const s = await tryAsk(env, { op: 'stats' }, null); return Response.json(s ?? { error: '지금은 셀 수 없습니다' }, { status: s ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }); }
 
   if (path === '/') {
-    const data = await getData(env);
+    const [data, mine] = await Promise.all([getData(env), getMine(env, device)]); const star = todayStar(data);
     return page(url, {
       title: trending().length ? '나도MZ: AI가 빠뜨린 요즘 유행, 어른이 숙제로 받습니다' : '나도MZ: 오늘은 어른이 숙제를 받습니다', desc: `${trending().length ? '치이카와부터 종이 강아지까지, 지금 SNS에서 퍼지는 것을 어른이 숙제로 받습니다.' : '10대·20대가 좋아하는 놀이를 어른이 숙제로 받습니다.'} 아이와 같이 해 보고 검사 도장은 아이에게 받으세요. 부모, 이모, 삼촌을 위한 알림장입니다.`,
-      canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: '나도MZ', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, star: todayStar(data), missed: missedByAi(data) }),
+      canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: '나도MZ', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, star, missed: missedByAi(data), mine: mine ?? [], tomorrow: tomorrowOf(data, star?.hw) }),
     }, 200, cookie);
   }
   if (path === '/today') {
@@ -94,8 +97,8 @@ async function route(req, env, url) {
     }
     if (parts[2] === 'done') {
       const s = q.get('s'); if (!/^[0-3]$/.test(s ?? '')) return go(url, `/h/${hw.slug}`);
-      const grade = Number(s);
-      return page(url, { title: `${hw.title} 숙제, "${V.GRADE[grade].label}" | 나도MZ`, desc: `${hw.short}. 나도 같은 숙제를 받아 보세요.`, og: `${hw.slug}-${grade}`, noindex: true, canonical: `/h/${hw.slug}`, body: V.checked({ hw, grade, me: q.get('me') === '1', origin: url.origin }) });
+      const grade = Number(s); const data = await getData(env);
+      return page(url, { title: `${hw.title} 숙제, "${V.GRADE[grade].label}" | 나도MZ`, desc: `${hw.short}. 나도 같은 숙제를 받아 보세요.`, og: `${hw.slug}-${grade}`, noindex: true, canonical: `/h/${hw.slug}`, body: V.checked({ hw, grade, me: q.get('me') === '1', origin: url.origin, tomorrow: tomorrowOf(data, hw) }) });
     }
   }
   if (parts[0] === 'ask' && parts.length === 2) {
@@ -104,7 +107,7 @@ async function route(req, env, url) {
     return page(url, { title: `지금 뜨는 ${e.subject}, AI도 알까 | 나도MZ`, desc: `${rising.length ? `요즘 SNS에서 뜨는 ${rising.slice(0, 3).map((x) => x.name).join(', ')}. ` : ''}"${QUESTIONS[e.q]}"라고 물었을 때 여러 AI가 말한 이름과 견줍니다.`, og: `ask-${parts[1]}`, canonical: path, body: V.asked({ id: parts[1], e, data, rising }) }, 200, cookie);
   }
   if (path === '/stamps') {
-    const mine = device ? await tryAsk(env, { op: 'mine', device }, null) : [];
+    const mine = await getMine(env, device);
     return page(url, { title: '내 도장 | 나도MZ', desc: '지금까지 받은 숙제 도장을 모아 봅니다.', noindex: true, body: V.stamps({ mine: mine ?? [], failed: mine === null }) }, 200, cookie);
   }
   if (path === '/assign') return page(url, { title: '어른에게 숙제 내기 | 나도MZ', desc: '10대·20대가 부모, 이모, 삼촌에게 숙제를 골라 보내는 알림장. 가입 없이 주소만 보내면 됩니다.', og: 'assign', canonical: path, body: V.assign({}) });
