@@ -3,6 +3,7 @@ import { HOMEWORK, KIND, MONEY, TIME, find, kindOf, latest } from './homework.js
 import { CHECKED, FRESH } from './trends.js';
 import { FORM, aiSays, dayNo, lookUp, trending } from './pick.js';
 import { risingOf } from './rising.js';
+import { GOAL, TREND, rankOf } from './rank.js';
 import { ADULTS, EXAMS, distinct } from './exam.js';
 import { SITUATIONS } from './situations.js';
 import { SURVEY, officeTube, whoseNow } from './survey.js';
@@ -27,7 +28,7 @@ const dateDot = (d) => d.replaceAll('-', '. ') + '.';
 export const cells = (text, tag = 'h1', cls = '') => raw(`<${tag} class="cells ${cls}"><span class="sr">${String(html`${text}`)}</span><span aria-hidden="true">${text.split(' ').map((w) => `<span class="word">${[...w].map((c) => `<i>${String(html`${c}`)}</i>`).join('')}</span>`).join('')}</span></${tag}>`);
 
 /** 빨간 도장. 꽃잎 모양 테두리는 원 열두 개를 겹쳐 그린다. */
-export function stamp(grade, cls = '') {
+export function stamp(grade, cls = '', words) {
   const g = GRADE[grade];
   const [a, b] = { best: ['참', '잘했어요'], good: ['', '잘했어요'], again: ['다시', '해 오세요'], self: ['', '해 봤어요'] }[g.id];
   const petals = Array.from({ length: 12 }, (_, i) => { const t = (i * Math.PI) / 6; return `<circle cx="${(100 + 74 * Math.cos(t)).toFixed(1)}" cy="${(100 + 74 * Math.sin(t)).toFixed(1)}" r="21"/>`; }).join('');
@@ -35,8 +36,8 @@ export function stamp(grade, cls = '') {
     : g.id === 'best' ? `<g fill="currentColor">${petals}<circle cx="100" cy="100" r="80"/></g><circle cx="100" cy="100" r="68" fill="none" stroke="#fff" stroke-width="3"/>`
       : '<circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="7"/><circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-width="2"/>';
   const ink = g.id === 'best' ? '#fff' : 'currentColor';
-  const text = a ? `<text x="100" y="92" font-size="${a.length > 1 ? 36 : 46}">${a}</text><text x="100" y="${g.id === 'best' ? 127 : 132}" font-size="${g.id === 'best' ? 27 : 32}">${b}</text>` : `<text x="100" y="112" font-size="34">${b}</text>`;
-  return raw(`<svg class="stamp ${cls}" viewBox="0 0 200 200" role="img" aria-label="${g.label} 도장">${rim}<g fill="${ink}" text-anchor="middle" font-weight="800">${text}</g></svg>`);
+  const text = words ? `<text x="100" y="94" font-size="42">${words[0]}</text><text x="100" y="142" font-size="46">${words[1]}</text>` : a ? `<text x="100" y="92" font-size="${a.length > 1 ? 36 : 46}">${a}</text><text x="100" y="${g.id === 'best' ? 127 : 132}" font-size="${g.id === 'best' ? 27 : 32}">${b}</text>` : `<text x="100" y="112" font-size="34">${b}</text>`;
+  return raw(`<svg class="stamp ${cls}" viewBox="0 0 200 200" role="img" aria-label="${words ? words.join('') : g.label} 도장">${rim}<g fill="${ink}" text-anchor="middle" font-weight="800">${text}</g></svg>`);
 }
 
 /** 검사표에 찍는 작은 도장. 멀리서도 읽히게 한 글자만 새긴다. */
@@ -45,7 +46,7 @@ const mini = (grade) => raw(`<svg class="mini g${grade}" viewBox="0 0 48 48" rol
 
 /** AI 답변 수만큼 공책 칸을 긋고, 그 이름이 나온 답의 수만큼 색연필로 칠한다. 수는 GenRank의 값 그대로다. */
 export const tally = (n, total, label) => { const per = 12; const rows = Math.ceil(total / per); const c = 25;
-  return raw(`<svg class="tally" viewBox="-1 -1 ${per * c + 2} ${rows * c + 2}" role="img" aria-label="${String(html`${label}`)}: AI 답변 ${total}개 가운데 ${n}개"><g fill="#fff" stroke="#17683f" stroke-width="1.4">${Array.from({ length: total }, (_, i) => `<path d="M${(i % per) * c} ${Math.floor(i / per) * c}h${c}v${c}h-${c}z"/>`).join('')}</g><g fill="none" stroke="#d4213d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${Array.from({ length: Math.min(n, total) }, (_, i) => { const X = (i % per) * c; const Y = Math.floor(i / per) * c; const k = (i * 7) % 4; return `<path d="M${X + 5} ${Y + 8 + k}L${X + 13 + k} ${Y + 5}L${X + 6} ${Y + 17}L${X + 20} ${Y + 8 + k}L${X + 10 + k} ${Y + 20}L${X + 21} ${Y + 17}"/>`; }).join('')}</g></svg>`); };
+  return raw(`<svg class="tally" viewBox="-1 -1 ${per * c + 2} ${rows * c + 2}" role="img" aria-label="${String(html`${label}: AI 답변 ${total}개 가운데 ${n}개`)}"><g fill="#fff" stroke="#17683f" stroke-width="1.4">${Array.from({ length: total }, (_, i) => `<path d="M${(i % per) * c} ${Math.floor(i / per) * c}h${c}v${c}h-${c}z"/>`).join('')}</g><g fill="none" stroke="#d4213d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${Array.from({ length: Math.min(n, total) }, (_, i) => { const X = (i % per) * c; const Y = Math.floor(i / per) * c; const k = (i * 7) % 4; return `<path d="M${X + 5} ${Y + 8 + k}L${X + 13 + k} ${Y + 5}L${X + 6} ${Y + 17}L${X + 20} ${Y + 8 + k}L${X + 10 + k} ${Y + 20}L${X + 21} ${Y + 17}"/>`; }).join('')}</g></svg>`); };
 /** 숫자 자체가 GenRank 원문으로 가는 링크다. 이름 쪽이 있으면 그 이름, 없으면 물은 질문으로 간다. */
 const tallyRow = (label, l, q) => html`<div class="count"><p><b>${label}</b> <a class="num ${l.mentions ? '' : 'zero'}" href="${l.slug ? nameUrl(l.slug) : questionUrl(q)}">${l.trials}개 중 ${l.mentions}개<small>GenRank 원문 ↗</small></a></p>${tally(l.mentions, l.trials, l.plain)}</div>`;
 /** 가장 많이 나온 이름과 이 숙제를 같은 칸 수로 나란히 놓는다. 저장분처럼 일부만 있으면 0개라고 할 수 없으니 그리지 않는다. */
@@ -61,6 +62,10 @@ const weekStrip = (mine, now = Date.now()) => { const day = dayNo(now); const w 
   return html`<ol class="week">${DAYS.map((d, i) => { const k = day - w + i; return html`<li${i === w && raw(' class="now" aria-current="date"')}><span>${d}</span>${by.has(k) ? mini(by.get(k)) : html`<i>${kst(k * 86_400_000).getUTCDate()}</i>`}</li>`; })}</ol>`; };
 const thisWeek = (mine, now = Date.now()) => mine.filter((m) => dayNo(m.at) >= dayNo(now) - kst(now).getUTCDay()).length;
 const nextUp = (hw) => hw && html`<p class="next"><span class="pen">내일 숙제</span> <b>${hw.title}</b></p>`;
+
+/** 명예MZ까지 온 자리. 열 칸 가운데 받은 만큼 색연필로 칠한다. */
+const rankBox = (mine, tag = 'h2') => { const r = rankOf(mine);
+  return html`<div class="rankbox"><${raw(tag)}>나는 지금 <b>${r.name}</b></${raw(tag)}><ol class="rung" role="img" aria-label="유행 도장 ${GOAL}칸 중 ${r.n}칸">${Array.from({ length: GOAL }, (_, i) => html`<li>${i < r.n && mini(r.got[i])}</li>`)}</ol><p class="rungs" aria-hidden="true"><span>3칸 연습생</span><span>6칸 예비MZ</span><span>10칸 명예MZ</span></p><p>${r.done ? html`유행 숙제 ${GOAL}개에 도장을 다 받았습니다. <a class="go" href="/honor?me=1">임명장 보기</a>` : html`유행 숙제에 "잘했어요" 이상을 <b>${r.next.left}개</b> 더 받으면 ${r.next.name}입니다.${r.next.name !== '명예MZ' && ` ${GOAL}개를 다 모으면 명예MZ가 됩니다.`}`}</p></div>`; };
 
 const source = (q, d) => html`<p class="source">출처: <a href="${questionUrl(q)}">GenRank.com "${QUESTIONS[q]}"</a><br>측정 주: ${weekLabel(d.week)}. 답변 수는 여러 AI에게 4주 동안 물어 모은 것을 모두 센 것입니다.${!d.complete ? html` <b>지금은 새 자료를 받지 못해, 저장해 둔 일부 이름만 보여 줍니다.</b>` : isOld(d.week) && html` <b>지난번 자료입니다. 이번 주 자료는 GenRank에서 받는 대로 바꿉니다.</b>`}</p>`;
 /** GenRank의 그 이름 쪽으로 가는 링크. 주소를 모르면 글자만. */
@@ -89,11 +94,11 @@ export function layout({ title, desc, path, origin, og = 'home', body, noindex =
   const url = origin + (canonical ?? path);
   return `<!DOCTYPE html>${html`<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${url}">${noindex && html`<meta name="robots" content="noindex">`}
-<meta property="og:type" content="website"><meta property="og:site_name" content="어른숙제장"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${origin + path}"><meta property="og:image" content="${origin}/og/${og}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MZ지망생노트"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${origin + path}"><meta property="og:image" content="${origin}/og/${og}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffcf33"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@800&amp;family=Nanum+Pen+Script&amp;display=swap"><link rel="stylesheet" href="/style.css">${ld && raw(`<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`)}</head>
-<body><a class="skip" href="#main">본문으로</a><header class="cover"><a class="label" href="/"><b>어른숙제장</b></a><nav aria-label="주요 메뉴">${MENU.map(([to, t, on]) => html`<a href="${to}" ${on.test(path) && raw('aria-current="page"')}>${t}</a>`)}</nav><a class="give" href="/assign">아이가 숙제 내기</a></header>
+<body><a class="skip" href="#main">본문으로</a><header class="cover"><a class="label" href="/"><b>MZ지망생노트</b></a><nav aria-label="주요 메뉴">${MENU.map(([to, t, on]) => html`<a href="${to}" ${on.test(path) && raw('aria-current="page"')}>${t}</a>`)}</nav><a class="give" href="/assign">아이가 숙제 내기</a></header>
 <main id="main">${body}</main><p class="wait" role="status" hidden></p>
-<footer><p>부모, 이모, 삼촌이 10대·20대에게 배우는 숙제장입니다.</p><p>순위 자료 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · <a href="/about">자료와 개인정보</a></p></footer>
+<footer><p>부모, 이모, 삼촌이 10대·20대에게 요즘 유행을 배우는 노트입니다.</p><p>순위 자료 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · <a href="/about">자료와 개인정보</a></p></footer>
 <script src="/app.js" defer></script></body></html>`}`;
 }
 
@@ -138,18 +143,18 @@ ${source(SURVEY.q, f.d)}<p class="note">사람 쪽 출처: <a href="${SURVEY.url
 ${tube && html`<h2>요즘 뜨는 유튜브를 물었더니</h2><p>"${QUESTIONS['youtube-best-general']}"의 답변 ${tube.office.trials}개 가운데 <b>${tube.office.mentions}개</b>에 "${name(tube.office)}" 이야기가 나왔습니다.${tube.same && html` "${name(tube.same)}"${tail(tube.same.name.replace(/ \(.*/, ''), '과', '와')} 같은 수입니다.`}</p>${source('youtube-best-general', tube.d)}`}
 ${missed.length > 0 && html`<h2>아예 나오지 않은 유행 ${missed.length}가지</h2><p>지금 SNS에서 퍼지는 것 ${hot}가지 가운데 ${missed.length}가지는 저희가 읽은 질문 ${Object.keys(QUESTIONS).length}개의 답에 한 번도 나오지 않았습니다. 그래서 숙제로 냅니다.</p><ul class="plain">${missed.map((h) => html`<li><a href="/h/${h.slug}">${h.title}</a> ${h.short}</li>`)}</ul>${source('social-best-general', data['social-best-general'])}`}</section>`;
 
-export const home = ({ choice, data, star, missed, mine, tomorrow }) => { const hot = trending(); const faces = hot.filter((h) => h.face && h !== star?.hw); const got = new Map(mine.map((m) => [m.hw, m.grade])); const now = mine.filter((m) => dayNo(m.at) === dayNo()); const n = thisWeek(mine);
+export const home = ({ choice, data, star, missed, mine, failed, tomorrow }) => { const hot = trending(); const faces = hot.filter((h) => h.face && h !== star?.hw); const got = new Map(mine.map((m) => [m.hw, m.grade])); const now = mine.filter((m) => dayNo(m.at) === dayNo()); const n = thisWeek(mine);
   const top = html`<div class="dateline"><p class="today">${todayText()}</p><p class="sign${now.length ? ' done' : ''}"><span>아이확인</span>${now.length ? mini(Math.max(...now.map((m) => m.grade))) : html`<i>아직</i>`}</p></div>`;
   return html`
-<div class="spread first"><section class="page">${top}${star ? html`<h1>${star.look.never ? html`AI가 빠뜨린 요즘 유행,<br>어른이 숙제로 받습니다` : html`요즘 유행을<br>어른이 숙제로 받습니다`}</h1>
+<div class="spread first"><section class="page">${top}${star ? html`<h1>${star.look.never ? html`AI가 빠뜨린 요즘 유행,<br>어른이 숙제로 받습니다` : html`요즘 유행을<br>어른이 숙제로 받습니다`}</h1><p class="how">하나 해 보고, 도장은 아이에게 받으세요.</p>
 <p class="tag">오늘의 유행</p>${cells(star.hw.title, 'h2', 'star')}<p class="short">${star.hw.short}</p>${penLine(star.look)}<p class="go2"><a class="pencil" href="/h/${star.hw.slug}">${got.has(star.hw.slug) ? '한 번 더 하기' : '이 숙제 시작하기'}</a><a class="go jump" href="#pick">다른 숙제 고르기</a></p>` : html`<h1>오늘은 어른이<br>숙제를 받습니다</h1><p class="lead">아이와 같이 하나 해 보고, 검사 도장은 아이에게 받아 오세요.</p>`}${foundBox(whoseNow(data))}</section>
-<section class="page"><div class="weekbox"><h2>이번 주 검사표</h2><p>${n ? `도장 ${n}개를 받았습니다.` : '하루 하나씩, 아이가 도장을 찍어 줍니다.'}</p>${weekStrip(mine)}${nextUp(tomorrow)}</div><h2 id="pick">우리 집에 맞게 고르기</h2><p>네 가지에 동그라미를 치면 숙제 세 개를 드립니다.</p>${pickForm(choice)}${!star && source('social-best-general', data['social-best-general'])}</section></div>
+<section class="page"><div class="weekbox"><h2>이번 주 검사표</h2><p>${n ? `도장 ${n}개를 받았습니다.` : '하루 하나씩, 아이가 도장을 찍어 줍니다.'}</p>${weekStrip(mine)}${nextUp(tomorrow)}</div>${!failed && rankBox(mine)}<h2 id="pick">우리 집에 맞게 고르기</h2><p>네 가지에 동그라미를 치면 숙제 세 개를 드립니다.</p>${pickForm(choice)}${!star && source('social-best-general', data['social-best-general'])}</section></div>
 ${star && html`<section class="page wide">${starBox(star)}</section>`}
 ${hot.length > 0 && html`<section class="page wide"><h2>지금 SNS에서 퍼지는 것 ${hot.length}가지</h2><p>${missed.length > 0 && html`${missed.length === hot.length ? '모두' : html`이 가운데 <b class="zero">${missed.length}가지</b>는`} 저희가 읽은 AI 답변에 한 번도 나오지 않았습니다. `}${hot.some((h) => lookUp(h, data)?.complete) ? '오른쪽 숫자는 그 이름이 나온 AI 답변의 수이고, 누르면 GenRank 원문이 열립니다.' : '지금은 저장해 둔 일부 자료뿐이라 AI 답변 수를 적지 않았습니다.'}</p><ol class="hot">${hot.map(hotRow(data, got))}</ol><p class="note">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>. 측정 주: ${weekLabel(data['social-best-general'].week)}. 유행인지는 유튜브와 인스타그램에 최근 올라온 글로 따로 확인했고, 근거는 숙제마다 있습니다.</p></section>`}
 ${faces.length > 0 && html`<section class="page wide"><h2>이 얼굴, 아세요?</h2><p>요즘 가방과 대화방에 자주 보이는 캐릭터입니다. 이름만 알아도 말이 트입니다. <span class="onphone">옆으로 넘겨 보세요.</span></p><div class="faces" tabindex="0" role="group" aria-label="캐릭터 영상, 옆으로 넘기기">${faces.map((h) => html`<div><h3><a href="/h/${h.slug}">${h.title}</a></h3>${player(h)}<p>${h.what}</p></div>`)}</div></section>`}
 <section class="page wide"><h2>주제별로 지금 뜨는 것</h2><ul class="topics">${Object.entries(EXAMS).map(([k, e]) => { const l = risingOf(k); return html`<li><a href="/ask/${k}"><b>${e.subject}</b><span>${l.length ? someOf(l, 1)[0].name : 'AI가 말한 이름'}</span></a></li>`; })}</ul></section>
 <div class="spread"><section class="page"><h2>우리 애 입맛 시험</h2><p>아이가 둘 중 뭘 고를지 맞혀 보세요. AI도 같은 시험을 봅니다.</p><p><a class="pencil line2" href="/exam/snack">과자 네 문제 풀기</a></p></section>
-<section class="page"><h2>10대·20대라면</h2><p>거꾸로 어른에게 숙제를 내 보세요. 숙제를 고르면 보낼 주소가 나옵니다.</p><p><a class="pencil line2" href="/assign">어른에게 숙제 내기</a></p></section></div>
+<section class="page"><h2>10대·20대라면</h2><p>거꾸로 어른에게 숙제를 내 보세요. 숙제를 고르면 보낼 링크가 나옵니다.</p><p><a class="pencil line2" href="/assign">어른에게 숙제 내기</a></p></section></div>
 <section class="page wide"><details><summary>이런 날에 하는 숙제</summary><ul class="plain">${SITUATIONS.map((s) => html`<li><a href="/when/${s.slug}">${s.title}</a></li>`)}</ul></details><details><summary>유행이 아니어도 재미있는 숙제</summary>${toc()}</details></section>`; };
 
 /** 지금 뜨는 것 하나: 영상, 근거, 첫마디, 그리고 AI도 말했는지 */
@@ -216,17 +221,27 @@ ${!book ? html`<p class="note">지금은 도장 수를 불러오지 못했습니
 ${book?.myVote && html`<p class="note">답을 적어 두었습니다. ${book.yes + book.no >= 5 ? '' : '다섯 명이 넘으면 결과를 보여 줍니다.'}</p>`}${book && book.yes + book.no >= 5 && html`<p class="note">10대·20대라고 누른 ${book.yes + book.no}명 가운데 ${book.yes}명이 "우리도 해요"라고 했습니다. 나이를 확인하지는 않습니다.</p>`}</div><h2>다음 숙제</h2><ul class="plain">${nearby.map((h) => html`<li><a href="/h/${h.slug}">${h.title}</a> ${h.short}</li>`)}</ul></section></div>`;
 }
 
-const share = (url, text, label) => html`<div class="share"><button class="pencil" type="button" data-share="${url}" data-text="${text}" hidden>${label}</button><label>보낼 주소<input readonly value="${url}"></label><p class="note" role="status" data-said></p></div>`;
+const share = (url, text, label) => html`<div class="share"><button class="pencil" type="button" data-share="${url}" data-text="${text}" hidden>${label}</button><label>공유할 링크<input readonly value="${url}"></label><p class="note" role="status" data-said></p></div>`;
 
-export const checked = ({ hw, grade, me, origin, tomorrow }) => html`<section class="page wide center"><p class="date">${me ? '숙제 검사 결과' : '친구가 받은 숙제 검사'}</p>${cells(hw.title)}${stamp(grade, 'huge')}
+/** 도장을 찍은 바로 그때 무엇이 달라졌는지 */
+const moved = (hw, grade, mine) => { const r = rankOf(mine); const counts = TREND.includes(hw) && grade >= 2;
+  return html`${counts && r.n === r.since && r.n > 0 && html`<p class="pen up">${r.done ? '축하합니다, 명예MZ입니다' : `이제 ${r.name}입니다`}</p>`}${rankBox(mine)}${!counts && html`<p class="note">${TREND.includes(hw) ? '"잘했어요"나 "참 잘했어요"를 받아야 명예MZ 칸이 채워집니다.' : '명예MZ 칸은 유행 숙제의 도장으로 채워집니다.'}</p>`}`; };
+
+/** 명예MZ 임명장. 받은 사람과, 보내 준 주소로 들어온 사람이 보는 글이 다르다. */
+export const honor = ({ me, mine, origin }) => { const r = me ? rankOf(mine ?? []) : null;
+  if (me && !r.done) return html`<section class="page wide center"><h1>아직 임명장이 없습니다</h1>${mine ? rankBox(mine) : html`<p>지금은 도장을 불러오지 못했습니다. 잠시 뒤에 다시 열어 주세요.</p>`}<p class="acts"><a class="pencil" href="/">유행 숙제 하러 가기</a></p></section>`;
+  return html`<section class="page wide center"><p class="date">${me ? '임명장' : '친구가 받은 임명장'}</p>${cells('명예MZ')}${stamp(3, 'huge', ['명예', 'MZ'])}<p class="lead">위 어른은 요즘 유행 숙제 ${GOAL}개를 해내고<br>아이에게 도장을 모두 받았기에<br>명예MZ로 임명합니다.</p>
+${me ? html`${share(`${origin}/honor`, `유행 숙제 ${GOAL}개에 도장을 다 받고 명예MZ가 됐어요.`, '임명장 자랑하기')}<p class="acts"><a class="go" href="/stamps">내 도장 보기</a></p>` : html`<p>MZ지망생으로 시작해 유행 숙제를 하나씩 하면 누구나 받을 수 있습니다.</p><p class="acts"><a class="pencil" href="/">나도 MZ지망생 되기</a></p>`}</section>`; };
+
+export const checked = ({ hw, grade, me, mine, origin, tomorrow }) => html`<section class="page wide center"><p class="date">${me ? '숙제 검사 결과' : '친구가 받은 숙제 검사'}</p>${cells(hw.title)}${stamp(grade, 'huge')}
 <p class="lead">${[`선생님 없이 혼자 해 봤습니다. 다음에는 검사도 받아 보세요.`, '선생님이 한 번 더 하자고 합니다. 재미있었다는 뜻일지도 모릅니다.', '선생님이 고개를 끄덕였습니다.', '선생님이 가장 큰 도장을 찍어 주었습니다.'][grade]}</p>
-${me ? html`${share(`${origin}/h/${hw.slug}/done?s=${grade}`, `"${hw.title}" 숙제를 하고 "${GRADE[grade].label}" 도장을 받았어요.`, '받은 도장 자랑하기')}<p class="acts"><a class="go" href="/stamps">내 도장 모아 보기</a> <a class="go" href="/">숙제 하나 더</a></p>${nextUp(tomorrow)}` : html`<p class="acts"><a class="pencil" href="/h/${hw.slug}">나도 이 숙제 하기</a> <a class="go" href="/">다른 숙제 받기</a></p>`}</section>`;
+${me ? html`${mine && moved(hw, grade, mine)}${share(`${origin}/h/${hw.slug}/done?s=${grade}`, `"${hw.title}" 숙제를 하고 "${GRADE[grade].label}" 도장을 받았어요.`, '받은 도장 자랑하기')}<p class="acts"><a class="go" href="/stamps">내 도장 모아 보기</a> <a class="go" href="/">숙제 하나 더</a></p>${nextUp(tomorrow)}` : html`<p class="acts"><a class="pencil" href="/h/${hw.slug}">나도 이 숙제 하기</a> <a class="go" href="/">다른 숙제 받기</a></p>`}</section>`;
 
 export const stamps = ({ mine, failed }) => {
   const got = new Map(mine.map((m) => [m.hw, m.grade])); const hot = trending(); const rest = HOMEWORK.filter((h) => !hot.includes(h));
   const board = (l) => html`<ol class="board">${l.map((h) => html`<li><a href="/h/${h.slug}">${got.has(h.slug) ? stamp(got.get(h.slug)) : html`<span class="blank" aria-hidden="true"></span>`}<span>${h.title}</span></a></li>`)}${[[3, 'onphone'], [5, 'onpc']].map(([k, on]) => Array.from({ length: (k - (l.length % k)) % k }, () => html`<li class="${on}" aria-hidden="true"></li>`))}</ol>`;
   return html`<section class="page wide"><h1>내 도장</h1><p>${failed ? '지금은 도장을 불러오지 못했습니다. 잠시 뒤에 다시 열어 주세요. 찍은 도장은 그대로 있습니다.' : got.size ? `숙제 ${HOMEWORK.length}개 가운데 ${got.size}개를 했습니다.` : '아직 도장이 없습니다. 숙제를 하나 하고 아이에게 검사를 받아 오세요.'}</p>
-<div class="weekbox"><h2>이번 주 검사표</h2>${weekStrip(mine)}</div>${!got.size && !failed && html`<p class="acts"><a class="pencil" href="/">첫 숙제 하러 가기</a></p>`}
+${!failed && rankBox(mine)}<div class="weekbox"><h2>이번 주 검사표</h2>${weekStrip(mine)}</div>${!got.size && !failed && html`<p class="acts"><a class="pencil" href="/">첫 숙제 하러 가기</a></p>`}
 ${hot.length > 0 && html`<h2>지금 유행 ${hot.length}가지 가운데 ${hot.filter((h) => got.has(h.slug)).length}개</h2>${board(hot)}`}<details ${rest.some((h) => got.has(h.slug)) && raw('open')}><summary>나머지 숙제 ${rest.length}개</summary>${board(rest)}</details><p class="note">이 기기의 이 브라우저에만 모입니다. 쿠키를 지우면 사라집니다.</p></section>`;
 };
 

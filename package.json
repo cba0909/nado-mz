@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "어른숙제장: 어른이 숙제를 받고 아이가 검사하는 알림장",
+  "description": "MZ지망생노트: 어른이 요즘 유행을 숙제로 하고 아이가 검사하는 노트",
   "scripts": {
     "start": "node tools/serve.mjs",
     "test": "node --test \"tests/**/*.test.js\"",

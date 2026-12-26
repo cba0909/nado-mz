@@ -336,3 +336,17 @@ details .plain li:last-child, details .seen li:last-child { border-bottom: 0; }
   .stamp.huge, .sign .mini { animation: press .32s cubic-bezier(.2, .9, .3, 1) both; }
   @keyframes press { from { transform: rotate(-16deg) scale(1.7); opacity: 0; } }
 }
+
+/* 명예MZ까지: 열 칸을 도장 받은 만큼 칠한다 */
+.how { font-weight: 700; margin: -4px 0 14px; }
+.rankbox { margin: 26px 0 0; max-width: 460px; }
+.rankbox h2 { margin: 0 0 8px; }
+.rankbox h2 b { color: var(--red); }
+.rung { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, 1fr); border: 1.5px solid var(--green); }
+.rung li { margin: 0; padding: 2px; aspect-ratio: 1; display: grid; place-items: center; }
+.rung li + li { border-left: 1px solid var(--green); }
+.rung .mini { width: 100%; transform: rotate(-8deg); }
+.rankbox .rungs { display: grid; grid-template-columns: 3fr 3fr 4fr; margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--green); text-align: right; }
+.rankbox p { margin: 8px 0 0; }
+.center .rankbox { margin-inline: auto; }
+.pen.up { font-size: 34px; line-height: 1.2; margin: 18px 0 0; }

@@ -12,6 +12,7 @@ import { SNAPSHOT } from '../src/snapshot.js';
 import { QUESTIONS, fetchAll, nameUrl, parseResult, thisWeek, usable } from '../src/genrank.js';
 import { SURVEY, whoseNow } from '../src/survey.js';
 import { SITUATIONS } from '../src/situations.js';
+import { GOAL, TREND } from '../src/rank.js';
 import { found, tally, verdict } from '../src/views.js';
 
 const root = join(import.meta.dirname, '..');
@@ -197,6 +198,18 @@ test('해봤다: 같은 기기는 여러 번 눌러도 한 명', async () => {
   assert.deepEqual(db.prepare('PRAGMA table_info(mark)').all().map((c) => c.name), ['hw', 'device', 'grade', 'at']);
 });
 
+test('명예MZ: 유행 숙제에 아이가 찍은 "잘했어요" 이상만 세고, 열 개를 채우면 임명장이 나온다', async () => {
+  const { env } = makeEnv(); const text = async (p, id = ID) => (await get(env, p, id)).text(); const slugs = TREND.map((h) => h.slug); assert.ok(slugs.length >= GOAL);
+  assert.match(await text('/'), /나는 지금 <b>MZ지망생/); assert.match(await text('/honor?me=1'), /아직 임명장이 없습니다/);
+  await send(env, '/h/bowling/check', { grade: '3' }, ID); await send(env, `/h/${slugs[0]}/check`, { grade: '1' }, ID); await send(env, `/h/${slugs[1]}/check`, { grade: '0' }, ID);
+  assert.match(await text('/stamps'), /10칸 중 0칸/); assert.match(await text('/h/bowling/done?s=3&me=1'), /유행 숙제의 도장으로 채워집니다/);
+  for (const s of slugs.slice(0, 3)) await send(env, `/h/${s}/check`, { grade: '2' }, ID);
+  assert.match(await text(`/h/${slugs[2]}/done?s=2&me=1`), /이제 MZ연습생입니다/); assert.match(await text('/'), /3개<\/b> 더 받으면 예비MZ/);
+  for (const s of slugs.slice(3, GOAL)) await send(env, `/h/${s}/check`, { grade: '3' }, ID);
+  assert.match(await text('/'), /나는 지금 <b>명예MZ/); assert.match(await text('/honor?me=1'), /명예MZ로 임명합니다[\s\S]*임명장 자랑하기/);
+  assert.match(await text('/honor?me=1', ID2), /아직 임명장이 없습니다/); assert.match(await text('/honor', ID2), /나도 MZ지망생 되기/);
+});
+
 test('검사표: 한국 날짜로 오늘과 이번 주 칸에 도장이 찍히고, 지난주 도장은 내 도장에만 남는다', async (t) => {
   const day = 86_400_000; const sat = Date.parse('2026-12-26T14:30:00Z'); // 한국은 토요일 밤 11시 30분
   t.mock.timers.enable({ apis: ['Date'], now: sat }); const { env, db } = makeEnv(); const home = async () => (await get(env, '/', ID)).text();
@@ -241,7 +254,7 @@ test('모든 주소: 제목, 설명, 그림이 있고 JS 없이 내용이 읽힌
   const { env } = makeEnv(); const titles = new Set(); const descs = new Set();
   const locs = [...(await (await get(env, '/sitemap.xml')).text()).matchAll(/<loc>([^<]+)/g)].map((m) => new URL(m[1]).pathname);
   assert.ok(locs.length >= 35);
-  const dyn = ['/today?who=kid&place=out&time=30&money=0', '/today?n=2', '/stamps', '/notice?from=조카&due=today&h=bowling&h=baking', '/h/baking/done?s=3', '/exam/cafe/kid?w=2026-12-20-0&me=아빠&q1=a&q2=b&q3=a&q4=b', '/exam/play/result?w=2026-12-20-0&me=삼촌&a=abab&k=aaaa'];
+  const dyn = ['/honor', '/honor?me=1', '/today?who=kid&place=out&time=30&money=0', '/today?n=2', '/stamps', '/notice?from=조카&due=today&h=bowling&h=baking', '/h/baking/done?s=3', '/exam/cafe/kid?w=2026-12-20-0&me=아빠&q1=a&q2=b&q3=a&q4=b', '/exam/play/result?w=2026-12-20-0&me=삼촌&a=abab&k=aaaa'];
   const seen = new Set();
   for (const p of [...locs, ...dyn]) {
     const r = await get(env, p); const t = await r.text(); assert.equal(r.status, 200, p);
