@@ -40,7 +40,9 @@ export function stamp(grade, cls = '') {
 
 const source = (q, d) => html`<p class="source">출처: <a href="${questionUrl(q)}">GenRank.com "${QUESTIONS[q]}"</a><br>측정 주: ${weekLabel(d.week)}. 답변 수는 여러 AI에게 4주 동안 물어 모은 것을 모두 센 것입니다.${!d.complete ? html` <b>지금은 새 자료를 받지 못해, 저장해 둔 일부 이름만 보여 줍니다.</b>` : isOld(d.week) && html` <b>이번 주 자료를 아직 받지 못해 지난번 자료를 보여 줍니다.</b>`}</p>`;
 /** GenRank의 그 이름 쪽으로 가는 링크. 주소를 모르면 글자만. */
-const name = (x) => (x.slug ? html`<a href="${nameUrl(x.slug)}">${x.name}</a>` : x.name);
+/** 이름만 보면 오타나 문장 같은 것에 무엇인지 덧붙인다. 이름 자체는 바꾸지 않는다 */
+const WHAT = { 안녕하세요원이입니다잘부탁드립니다: ' (유튜브 채널 이름)' };
+const name = (x) => html`${x.slug ? html`<a href="${nameUrl(x.slug)}">${x.name}</a>` : x.name}${WHAT[x.name]}`;
 const aiLine = (ai) => html`AI 답변 ${ai.trials}개 가운데 <b>${ai.mentions}개</b>에 "${name(ai)}" 이야기가 나왔습니다`;
 /** 확인한 놀이를 AI도 말했는지 */
 const lookLine = (l) => (l.mentions ? html`AI 답변 ${l.trials}개 가운데 <b>${l.mentions}개</b>에${l.mentions <= 3 && '만'} "${name(l.top)}" 이야기가 나왔습니다${l.more > 0 && ` (같은 말이 든 이름이 ${l.more}개 더 있습니다)`}`
@@ -64,7 +66,7 @@ export function layout({ title, desc, path, origin, og = 'home', body, noindex =
 <title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${url}">${noindex && html`<meta name="robots" content="noindex">`}
 <meta property="og:type" content="website"><meta property="og:site_name" content="나도MZ"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${origin + path}"><meta property="og:image" content="${origin}/og/${og}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffcf33"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">${ld && raw(`<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`)}</head>
-<body><a class="skip" href="#main">본문으로</a><header class="cover"><a class="label" href="/"><b>알림장</b><span>나도MZ</span></a><nav aria-label="주요 메뉴"><a href="/ask/cafe">지금 뜨는 것</a><a href="/assign">숙제 내기</a><a href="/stamps">내 도장</a></nav></header>
+<body><a class="skip" href="#main">본문으로</a><header class="cover"><a class="label" href="/"><b>알림장</b><span>나도MZ</span></a><nav aria-label="주요 메뉴"><a href="/ask/cafe">지금 뜨는 것</a><a href="/assign">어른에게 숙제 내기</a><a href="/stamps">내 도장</a></nav></header>
 <main id="main">${body}</main><p class="wait" role="status" hidden></p>
 <footer><p>부모, 이모, 삼촌이 10대·20대에게 배우는 숙제장입니다.</p><p>순위 자료 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · <a href="/about">자료와 개인정보</a></p></footer>
 <script src="/app.js" defer></script></body></html>`}`;
@@ -92,9 +94,9 @@ const toc = () => ['steady', 'past'].map((k) => [k, HOMEWORK.filter((h) => kindO
 const someOf = (list, n) => { const k = dayNo() % (list.length || 1); return [...list.slice(k), ...list.slice(0, k)].slice(0, n); };
 
 export const home = ({ choice, data, star, missed }) => { const hot = trending(); const faces = hot.filter((h) => h.face && h !== star?.hw); return html`
-<div class="spread"><section class="page">${star ? html`<h1 class="big">${star.look.never ? html`AI가 빠뜨린<br>요즘 유행, 어른이<br>숙제로 받습니다` : html`요즘 유행,<br>어른이 숙제로<br>받습니다`}</h1>${starBox(star)}` : html`<h1 class="big">오늘은 어른이<br>숙제를 받습니다</h1>
+<div class="spread"><section class="page">${star ? html`<h1 class="big">${star.look.never ? html`AI가 빠뜨린<br>요즘 유행, 어른이<br>숙제로 받습니다` : html`요즘 유행,<br>어른이 숙제로<br>받습니다`}</h1><p class="lead">부모, 이모, 삼촌이 요즘 유행을 숙제로 받아 아이와 해 보고, 아이에게 검사 도장을 받는 곳입니다.</p><p class="jump"><a class="pencil" href="#pick">우리 집에 맞는 숙제 고르기</a></p>${starBox(star)}` : html`<h1 class="big">오늘은 어른이<br>숙제를 받습니다</h1>
 <p class="lead">선생님은 우리 집 10대·20대. 아이와 같이 하나 해 보고, 검사 도장을 받아 오세요.</p>${source('social-best-general', data['social-best-general'])}`}</section>
-<section class="page"><h2>우리 집에 맞는 숙제 받기</h2><p>아이와 같이 해 보고, 검사 도장은 아이에게 받아 오세요.</p>${pickForm(choice)}<div class="inspect">${stamp(3)}<p><b>검사란</b><br>다 하고 나면 아이가 여기에 도장을 찍어 줍니다.</p></div></section></div>
+<section class="page" id="pick"><h2>우리 집에 맞는 숙제 받기</h2><p>아이와 같이 해 보고, 검사 도장은 아이에게 받아 오세요.</p>${pickForm(choice)}<div class="inspect">${stamp(3)}<p><b>검사란</b><br>다 하고 나면 아이가 여기에 도장을 찍어 줍니다.</p></div></section></div>
 ${faces.length > 0 && html`<section class="page wide"><h2>이 얼굴, 아세요?</h2><p>요즘 가방과 대화방에 자주 보이는 캐릭터입니다. 이름만 알아도 말이 트입니다.</p><div class="faces">${faces.map((h) => html`<div><h3><a href="/h/${h.slug}">${h.title}</a></h3>${player(h)}<p>${h.what}</p></div>`)}</div></section>`}
 ${hot.length > 0 && html`<section class="page wide"><h2>지금 SNS에서 퍼지는 것 ${hot.length}가지</h2><p>유튜브와 인스타그램에 최근 올라온 글로 확인했습니다. ${missed.length > 0 && html`${missed.length === hot.length ? '모두' : `이 가운데 ${missed.length}가지는`} 저희가 읽은 AI 답변에 한 번도 나오지 않았습니다.`}</p><ol class="toc hot">${hot.map(hotRow)}</ol></section>`}
 <section class="page wide"><h2>주제별로 지금 뜨는 것</h2><p>주제마다 요즘 뜨는 것을 먼저 보고, 여러 AI가 말한 이름과 견줍니다.</p><ul class="toc">${Object.entries(EXAMS).map(([k, e]) => { const l = risingOf(k); return html`<li><a href="/ask/${k}"><b>${e.subject}</b><span>${l.length ? someOf(l, 3).map((x) => x.name).join(', ') : 'AI가 많이 말한 이름'}</span></a></li>`; })}</ul></section>
@@ -116,7 +118,7 @@ export function asked({ id, e, data, rising }) {
   const linked = (x) => HOMEWORK.find((h) => h.ai?.q === e.q && h.ai.names?.includes(x.name));
   const looks = rising.map((x) => lookUp(x, data)); const zero = looks.filter((l) => l.complete && !l.mentions).length;
   return html`<section class="page wide"><p class="tabs">${Object.entries(EXAMS).map(([k, x]) => (k === id ? html`<b aria-current="page">${x.subject}</b>` : html`<a href="/ask/${k}">${x.subject}</a>`))}</p><h1>지금 뜨는 ${e.subject}</h1>
-<p class="lead">여러 AI에게 "${QUESTIONS[e.q]}"라고 물으니 "${name(top[0])}" 이야기가 가장 많았습니다(답변 ${top[0].trials}개 가운데 ${top[0].mentions}개). ${rising.length > 0 && zero > 0 && html`최근 SNS에서 뜬 아래 ${rising.length}${unit} ${zero === rising.length ? html`<b>모두 한 번도</b>` : html`가운데 <b>${zero}${unit}${tail(unit, '은', '는')} 한 번도</b>`} 나오지 않았습니다.`}${id === 'cafe' && ' 브랜드를 물은 질문이라 큰 체인점이 많이 나옵니다.'}</p>
+<p class="lead">여러 AI에게 "${QUESTIONS[e.q]}"라고 물으니 "${name(top[0])}" 이야기가 가장 많았습니다(답변 ${top[0].trials}개 가운데 ${top[0].mentions}개). ${rising.length > 0 && zero > 0 && html`최근 SNS에서 뜬 아래 ${rising.length}${unit} ${zero === rising.length ? html`<b>모두 한 번도</b>` : html`가운데 <b>${zero}${unit}${tail(unit, '은', '는')} 한 번도</b>`} 나오지 않았습니다.`}${id === 'cafe' && ' 다만 브랜드를 물은 질문이라 큰 체인점이 나오기 쉽습니다. 동네 가게가 빠진 것을 AI가 몰라서라고만 볼 수는 없습니다.'}${id === 'snack' && rising.length > 0 && ' 다만 과자 신상품을 물은 질문이라 떡이나 디저트는 나오기 어렵습니다.'}${id === 'place' && ' 동네를 물은 질문에 가까워 행사 이름은 나오기 어렵습니다. 그래서 행사가 열리는 동네나 건물이 나왔는지도 함께 적었습니다.'}</p>
 ${rising.length ? html`<ul class="rises">${rising.map((x, i) => riseCard(x, looks[i]))}</ul>${TIP[id] && html`<p class="care"><b>먼저 확인하세요</b> ${TIP[id]}</p>`}<p class="note">순위가 아닙니다. 날짜는 올린 날이고, 재생 수와 좋아요 수는 ${monthDay(CHECKED)}에 확인했습니다. ${id === 'video' && '누가 보았는지 나이까지는 알 수 없습니다. GenRank에는 영상이 아니라 채널을 물은 질문이 있어, 영상 이름과 만든 채널을 함께 찾았습니다. '}고른 방법은 <a href="/about">자료와 개인정보</a>에 적었습니다.</p>` : html`<p>요즘 갑자기 뜬 ${eul(e.subject)} 찾아보았지만, 유행이라고 적을 만한 근거를 찾지 못했습니다. 그래서 비워 둡니다.</p>`}
 <h2>AI가 많이 말한 이름</h2><p>여러 AI의 답에 많이 나온 차례입니다.${rising.length > 0 && ' 위에서 본 새로 뜬 것과 견줘 보세요.'}</p><ul class="names">${top.map((x) => html`<li>${name(x)} ${x.mentions}개</li>`)}</ul>${top.some(linked) && html`<p>이 가운데 숙제로 할 수 있는 것: ${top.filter(linked).map((x, i) => html`${i > 0 && ', '}<a href="/h/${linked(x).slug}">${linked(x).title}</a>`)}</p>`}
 ${d.fresh?.items.length > 0 && html`<h2>AI의 답에 새로 나온 이름</h2><p>${weekLabel(d.fresh.since)} 자료에는 없던 이름입니다.</p><ul class="names">${d.fresh.items.map((x) => html`<li>${name(x)}</li>`)}</ul>`}
@@ -126,7 +128,7 @@ ${d.fresh?.items.length > 0 && html`<h2>AI의 답에 새로 나온 이름</h2><p
 
 const entry = ({ hw, ai, look, missed }, i) => html`<li class="entry"><p class="no">숙제 ${i + 1}</p><a class="celllink" href="/h/${hw.slug}">${cells(hw.title, 'h2')}</a><p class="short">${hw.short}</p>
 <p class="quote"><span>첫마디</span> "${hw.say}"</p><p class="why">${hw.seen ? html`${KIND[kindOf(hw)]}. ${latest(hw).at} ${dateDot(latest(hw).date)}${look && html` ${lookLine(look)}.`}` : hw.news ? html`${KIND[kindOf(hw)]}. ${hw.news.name} ${dateDot(hw.news.date)}` : html`${KIND.steady}. ${ai ? aiLine(ai) : ''}`}</p>
-<p class="meta">${TIME[hw.time]} · 돈은 ${MONEY[hw.money]}${missed.map((m) => html` · <strong>${m}</strong>`)}</p><p><a class="go" href="/h/${hw.slug}">이 숙제 펴기</a></p></li>`;
+<p class="meta">${TIME[hw.time]} · 돈은 ${MONEY[hw.money]}${missed.map((m) => html` · <strong>${m}</strong>`)}</p><p><a class="go" href="/h/${hw.slug}">이 숙제 하는 법 보기</a></p></li>`;
 
 export const homeworkList = (res) => html`<ol class="entries" data-seen>${res.list.map(entry)}</ol>`;
 /** 세 숙제에 쓴 자료마다 출처를 하나씩. GenRank 이름이 없는 숙제만 나온 때에도 순서를 정한 놀거리 자료는 적는다. */
@@ -208,7 +210,7 @@ export const resultPage = ({ id, e, exam, who, a, k, ai, scores, own, url }) => 
 export const about = ({ data }) => html`<section class="page wide"><h1>자료와 개인정보</h1>
 <h2>유행이라고 적는 기준</h2><p>뉴스에 나올 때쯤이면 이미 지난 유행인 경우가 많습니다. 늘 인기 있는 큰 상표도 유행이라고 하지 않습니다. 그래서 유튜브와 인스타그램에 최근 올라온 글과 그것을 모은 글을 먼저 봅니다. 올린 날짜와 재생 수를 하나씩 열어 확인하고 숙제마다 적었습니다. 가장 최근 근거가 ${FRESH}일을 넘기면 저절로 "전에 뜬 놀이"로 내려갑니다. 주제별로 적은 가게, 노래, 행사도 같은 때에 화면에서 빠지고, 행사는 끝나는 날이 지나면 빠집니다. 예전에 기사로 나온 놀이도 그쪽에 둡니다. 나머지는 "꾸준한 놀거리"입니다.</p><p>재생 수가 많다고 우리 집 아이도 좋아한다는 뜻은 아닙니다. 누가 보았는지 나이까지는 알 수 없습니다. 그래서 숙제마다 10대·20대가 직접 "우리도 해요"나 "이제 안 해요"를 누르는 자리를 두었습니다. 마지막으로 확인한 날은 ${dateDot(CHECKED)}</p>
 <h2>가게를 고른 방법</h2><p>지금 뜨는 디저트 카페는 큰 체인점 대신, 최근 머랭롤이나 찹쌀떡으로 이름이 퍼진 가게를 유튜브 후기와 잡지 기사에서 찾아 적었습니다. 저희가 먹어 보고 매긴 순위가 아니고, 돈이나 상품을 받지 않았습니다. 영상을 올린 사람이 협찬을 받았는지는 저희가 모두 알 수 없지만, 유튜브에 유료 광고라고 표시된 영상은 근거로 쓰지 않았습니다.</p>
-<h2>뜨는 영상을 고른 방법</h2><p>재생 수를 올린 뒤 지난 날수로 나눠 하루 평균을 냈습니다. 한 주 동안 많이 본 쇼츠와 화제의 릴스를 모은 글에서 후보를 찾고, 원래 영상을 열어 날짜와 숫자를 확인했습니다. 광고 영상과 아기용 동요는 뺐습니다. 릴스는 재생 수가 보이지 않아 좋아요 수를 적습니다.</p>
+<h2>뜨는 영상을 고른 방법</h2><p>재생 수를 올린 뒤 지난 날수로 나눠 하루 평균을 냈습니다. 한 주 동안 많이 본 쇼츠와 화제의 릴스를 모은 글에서 후보를 찾고, 원래 영상을 열어 날짜와 숫자를 확인했습니다. 광고 영상과 아기용 동요는 뺐습니다. 릴스 원문에는 재생 수가 보이지 않아 좋아요 수를 적고, 모음 글에 재생 수가 있으면 그 글의 숫자라고 밝힙니다. 근거마다 만 번 넘게 재생된 영상, 좋아요가 만 개 넘은 릴스, 기사 가운데 하나는 있어야 싣습니다.</p>
 <h2>영상과 캐릭터</h2><p>화면 속 영상은 올린 사람의 유튜브 영상을 유튜브의 재생 창으로, 릴스는 인스타그램의 재생 창으로 띄운 것입니다. 캐릭터 그림을 복사해 두지 않았습니다. 캐릭터와 노래의 권리는 각 주인에게 있고, 저희는 그 회사들과 관계가 없습니다.</p>
 <h2>GenRank 자료를 쓰는 곳</h2><p>GenRank는 여러 AI에게 같은 질문을 하고 답에 나온 이름을 모읍니다. 10대·20대의 인기 순위가 아니라 AI가 추천한 기록입니다. 저희는 이 자료에서 지금 SNS에서 퍼지는 것을 찾아봅니다. 답변에서 나온 이름을 모두 뒤져도 없으면 "AI가 빠뜨린 유행"이라고 적습니다. 저희가 읽는 질문에서 찾은 것이므로, AI에게 다르게 물으면 나올 수도 있습니다. 질문을 하나만 읽지 않고 ${Object.keys(QUESTIONS).length}개를 읽어, 다른 질문의 답에 나왔으면 그것도 적습니다. 숙제의 순서와 입맛 시험 문제도 이 자료로 정합니다. 한 주에 한 번 새로 받으며, 받지 못하면 지난번 자료를 그렇다고 적고 보여 줍니다.</p>
 <ul class="plain">${Object.entries(QUESTIONS).map(([q, t]) => html`<li><a href="${questionUrl(q)}">${t}</a> ${weekLabel(data[q].week)}</li>`)}</ul><p>아이와 함께 보는 화면이라 술과 도박에 관한 이름, 과자가 아닌 편의점 이름, 콜라겐·곤약 젤리, 청소년이 들어가기 어려운 곳은 뺍니다. 캐릭터 질문에서는 상품 이름과 영어로 묶인 이름을, 게임에서는 포커를 쓰는 게임을, 애니에서는 보는 서비스 이름과 아이가 보기 어려워 보이는 작품을, 유튜브 채널에서는 술 마시는 방송이나 돈벌이를 다루는 곳처럼 아이와 함께 보기 어려워 보이는 채널을 뺍니다. 출처: GenRank.com</p>

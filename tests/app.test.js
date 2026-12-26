@@ -146,6 +146,7 @@ test('주제마다 지금 뜨는 것: 근거 둘 이상, 큰 체인점 없음, �
   assert.ok(Object.keys(EXAMS).length >= 11);
   for (const [id, list] of Object.entries(RISING)) for (const x of list) {
     assert.ok(EXAMS[id] && x.words.length && x.what && x.say && (x.video.id || x.video.reel), x.name); assert.ok(new Set(x.seen.map((s) => s.url)).size >= 2, `${x.name} 근거`);
+    assert.ok(x.seen.some((s) => (s.views ?? s.likes ?? 0) >= 10_000 || !['유튜브', '인스타그램'].includes(s.at)), `${x.name} 널리 퍼진 근거`);
     for (const s of x.seen) assert.ok(s.date <= CHECKED && Date.parse(CHECKED) - Date.parse(s.date) <= 90 * day, `${x.name} ${s.date}`);
     assert.ok(NOW - Date.parse(latest(x).date) <= FRESH * day, `${x.name} 최근 근거`); assert.ok(!x.hw || HOMEWORK.some((h) => h.slug === x.hw), x.name);
   }

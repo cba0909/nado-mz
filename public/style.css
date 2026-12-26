@@ -97,6 +97,8 @@ form > .pencil { margin-top: 22px; }
 .facts dt, .words dt { font-weight: 800; padding: 7px 0; }
 .facts dd, .words dd { margin: 0; padding: 7px 0; }
 .tag { font-weight: 800; color: var(--green); margin-bottom: 4px; }
+/* 넓은 화면에서는 고르는 칸이 바로 옆에 보이므로 바로 가기를 뺀다 */
+@media (min-width: 860px) { .jump { display: none; } }
 .care { border: 2px solid var(--red); padding: 12px 16px; }
 .care b, .dont b { color: var(--red); }
 .names { margin: 0 0 18px; padding-left: 1.2em; }
