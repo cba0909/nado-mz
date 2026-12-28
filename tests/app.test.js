@@ -373,6 +373,8 @@ test('AI 출석부: 뜬 날부터 세고, 이름이 나오면 그 주에서 멈�
   // 새 자료에 이름이 나오면 서버가 그 주를 적고 화면이 바뀐다
   const row = parseResult(result(S, '2027-01-03', [...NAMES, '종이강아지 산책']), NOW + 7 * day).data; book.sql.exec('INSERT INTO snap (q, week, body) VALUES (?, ?, ?)', S, row.week, JSON.stringify(row)); book.rollCall();
   t.mock.timers.setTime(NOW + 7 * day); assert.match(await (await get(env, '/roll')).text(), /54일 지각/);
+  for (const q of Object.keys(QUESTIONS)) { const d = parseResult(result(q, '2027-01-03', NAMES), NOW + 7 * day).data; book.sql.exec('INSERT OR IGNORE INTO snap (q, week, body) VALUES (?, ?, ?)', q, d.week, JSON.stringify(d)); }
+  assert.match(await (await get(env, '/about')).text(), /정상으로 받아/, '출석 기록이 섞여도 자료 상태를 바로 말한다');
 });
 
 test('AI보다 앞선 날: 도장을 다시 찍어도 처음 한 날부터 센다', async (t) => {
