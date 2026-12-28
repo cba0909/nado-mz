@@ -2,7 +2,8 @@ import { Book } from './book.js';
 import { SNAPSHOT } from './snapshot.js';
 import { QUESTIONS, isWeek } from './genrank.js';
 import { HOMEWORK, find, kindOf } from './homework.js';
-import { DEFAULTS, missedByAi, pick, readChoice, todayStar, trending } from './pick.js';
+import { KINDS } from './cards.js';
+import { DEFAULTS, missedByAi, ofKind, pick, readChoice, todayStar, trending } from './pick.js';
 import { ADULTS, EXAMS, aiAnswer, isAnswer, makeExam, readAnswer, score, sheetId } from './exam.js';
 import { risingOf } from './rising.js';
 import { SITUATIONS, findSituation } from './situations.js';
@@ -28,7 +29,7 @@ async function ask(env, msg) {
 const tryAsk = (env, msg, other) => ask(env, msg).catch((e) => { console.log('저장소 오류:', e.message); return other; });
 const getMine = async (env, device) => (device ? await tryAsk(env, { op: 'mine', device }, null) : []);
 /** 내일 첫 화면에 오를 숙제 */
-const tomorrowOf = (data, today) => { const n = todayStar(data, Date.now() + 86_400_000)?.hw; return n && n !== today ? n : null; };
+const tomorrowOf = (today) => { const n = todayStar(Date.now() + 86_400_000); return n && n !== today ? n : null; };
 const getData = (env) => tryAsk(env, { op: 'data' }, SNAPSHOT);
 
 export default {
@@ -64,17 +65,22 @@ async function route(req, env, url) {
 
   if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (path === '/sitemap.xml') {
-    const all = ['/', '/found', '/assign', '/about', ...Object.keys(EXAMS).flatMap((k) => [`/ask/${k}`, `/exam/${k}`]), ...SITUATIONS.map((s) => `/when/${s.slug}`), ...HOMEWORK.map((h) => `/h/${h.slug}`)];
+    const all = ['/', ...Object.keys(KINDS).map((k) => `/kind/${k}`), '/found', '/assign', '/about', ...Object.keys(EXAMS).flatMap((k) => [`/ask/${k}`, `/exam/${k}`]), ...SITUATIONS.map((s) => `/when/${s.slug}`), ...HOMEWORK.map((h) => `/h/${h.slug}`)];
     return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${all.map((p) => `<url><loc>${url.origin}${p}</loc></url>`).join('')}</urlset>`, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
   }
   if (path === '/api/stats') { const s = await tryAsk(env, { op: 'stats' }, null); return Response.json(s ?? { error: '지금은 셀 수 없습니다' }, { status: s ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }); }
 
   if (path === '/') {
-    const [data, mine] = await Promise.all([getData(env), getMine(env, device)]); const star = todayStar(data);
+    const [data, mine] = await Promise.all([getData(env), getMine(env, device)]); const star = todayStar();
     return page(url, {
-      title: trending().length ? 'MZ지망생노트: AI가 빠뜨린 요즘 유행, 어른이 숙제로 받습니다' : 'MZ지망생노트: 오늘은 어른이 숙제를 받습니다', desc: `${trending().length ? '치이카와부터 종이 강아지까지, 지금 SNS에서 퍼지는 것을 어른이 숙제로 받습니다.' : '10대·20대가 좋아하는 놀이를 어른이 숙제로 받습니다.'} 아이와 같이 해 보고 검사 도장은 아이에게 받으세요. 부모, 이모, 삼촌을 위한 노트입니다.`,
-      canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'MZ지망생노트', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, star, missed: missedByAi(data), mine: mine ?? [], failed: mine === null, tomorrow: tomorrowOf(data, star?.hw) }),
+      title: trending().length ? 'MZ지망생노트: 요즘 애들이 뭘 입고 사고 먹고 하는지 하루 한 장' : 'MZ지망생노트: 오늘은 어른이 숙제를 받습니다', desc: trending().length ? '누가 해서 떴는지, 어디서 얼마에 파는지, 돈 안 들이고 오늘 해 보는 법까지 유행 하나를 한 장에 적었습니다. 해 보고 도장은 아이에게 받으세요.' : '10대·20대가 좋아하는 놀이를 어른이 숙제로 받습니다. 아이와 같이 해 보고 검사 도장은 아이에게 받으세요.',
+      canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'MZ지망생노트', url: `${url.origin}/`, inLanguage: 'ko' }, body: V.home({ choice: DEFAULTS, data, star, mine: mine ?? [], failed: mine === null, tomorrow: tomorrowOf(star) }),
     }, 200, cookie);
+  }
+  if (parts[0] === 'kind' && parts.length === 2) {
+    const k = parts[1]; if (!Object.hasOwn(KINDS, k)) return missing(url);
+    const list = ofKind(k); const mine = await getMine(env, device);
+    return page(url, { title: `요즘 애들이 ${V.DOING[k]} | MZ지망생노트`, desc: `${list.length ? `${list.map((h) => h.title).join(', ')}. ` : ''}${V.eul(KINDS[k])} 한 장씩, 누가 해서 떴고 어디서 얼마인지와 돈 안 들이고 해 보는 법을 적었습니다.`, og: 'kind', canonical: path, body: V.kindPage({ k, list, mine: mine ?? [] }) }, 200, cookie);
   }
   if (path === '/today') {
     const choice = readChoice(q); const data = await getData(env);
@@ -94,12 +100,12 @@ async function route(req, env, url) {
       const near = (l) => l.filter((h) => h !== hw && h.place.some((p) => hw.place.includes(p)));
       const at = HOMEWORK.indexOf(hw); const turn = (l) => l.map((_, i) => l[(i + at) % l.length]);
       const nearby = [...turn(near(trending())).slice(0, 2), ...turn(near(HOMEWORK.filter((h) => kindOf(h) === 'steady')))].slice(0, 3);
-      return page(url, { title: `${hw.title}: ${hw.short} | MZ지망생노트`, desc: `${hw.title} 하는 법 세 단계와 준비물, 아이에게 건넬 첫마디 "${hw.say}"`, og: hw.slug, canonical: path, body: V.homework({ hw, data, book, nearby }) }, 200, cookie);
+      return page(url, { title: `${hw.title}: ${hw.short} | MZ지망생노트`, desc: `${hw.title} 하는 법 세 단계와 준비물, 아이에게 건넬 첫마디 "${hw.say}"`, og: hw.slug, canonical: path, body: V.homework({ hw, data, book, nearby, pose: /^(\d|1[01])$/.test(q.get('p') ?? '') ? Number(q.get('p')) : 1 }) }, 200, cookie);
     }
     if (parts[2] === 'done') {
       const s = q.get('s'); if (!/^[0-3]$/.test(s ?? '')) return go(url, `/h/${hw.slug}`);
       const grade = Number(s); const me = q.get('me') === '1'; const [data, mine] = await Promise.all([getData(env), me ? getMine(env, device) : null]);
-      return page(url, { title: `${hw.title} 숙제, "${V.GRADE[grade].label}" | MZ지망생노트`, desc: `${hw.short}. 나도 같은 숙제를 받아 보세요.`, og: `${hw.slug}-${grade}`, noindex: true, canonical: `/h/${hw.slug}`, body: V.checked({ hw, grade, me, mine, origin: url.origin, tomorrow: tomorrowOf(data, hw) }) });
+      return page(url, { title: `${hw.title} 숙제, "${V.GRADE[grade].label}" | MZ지망생노트`, desc: `${hw.short}. 나도 같은 숙제를 받아 보세요.`, og: `${hw.slug}-${grade}`, noindex: true, canonical: `/h/${hw.slug}`, body: V.checked({ hw, grade, me, mine, origin: url.origin, tomorrow: tomorrowOf(hw), data }) });
     }
   }
   if (parts[0] === 'ask' && parts.length === 2) {

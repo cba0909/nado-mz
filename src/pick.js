@@ -2,6 +2,7 @@
 import { HOMEWORK, kindOf, latest } from './homework.js';
 import { distinct } from './exam.js';
 import { QUESTIONS } from './genrank.js';
+import { KINDS } from './cards.js';
 
 export const FORM = {
   who: { teen: '중고생', kid: '초등학생', twenty: '20대' },
@@ -46,11 +47,13 @@ export const trending = (now = Date.now()) => HOMEWORK.filter((h) => kindOf(h, n
 export const missedByAi = (data, now = Date.now()) => trending(now).filter((h) => lookUp(h, data)?.never);
 
 export const dayNo = (now = Date.now()) => Math.floor((now + 9 * 3_600_000) / 86_400_000);
-/** 첫 화면의 주인공: 지금 퍼지는 것 가운데 하나. AI가 빠뜨린 것을 먼저 쓰고 날마다 바꾼다. 퍼지는 것이 하나도 없으면 null. */
-export function todayStar(data, now = Date.now()) {
-  const missed = missedByAi(data, now); const list = missed.length ? missed : trending(now); if (!list.length) return null;
-  const hw = list[dayNo(now) % list.length]; const look = lookUp(hw, data);
-  return { hw, look, d: data[hw.look.q], top: distinct(data[hw.look.q].items)[0] };
+/** 한 갈래에서 지금 퍼지는 것 */
+export const ofKind = (kind, now = Date.now()) => trending(now).filter((h) => h.card?.kind === kind);
+/** 첫 화면의 주인공: 지금 퍼지는 것 가운데 하나. 같은 갈래가 이어지지 않게 갈래를 번갈아 놓고 날마다 하나씩 넘긴다. 하나도 없으면 null. */
+export function todayStar(now = Date.now()) {
+  const kinds = Object.keys(KINDS).map((k) => ofKind(k, now)); const list = [];
+  for (let i = 0; kinds.some((l) => l[i]); i++) for (const l of kinds) if (l[i]) list.push(l[i]);
+  return list.length ? list[dayNo(now) % list.length] : null;
 }
 
 const fits = (hw, c, skip) => (skip.includes('who') || hw.who.includes(c.who)) && hw.place.includes(c.place)

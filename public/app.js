@@ -28,3 +28,31 @@ document.addEventListener('click', (e) => { const a = e.target.closest('a[href^=
 addEventListener('pageshow', stop);
 addEventListener('offline', () => { stop(); tell('인터넷이 끊겼습니다. 이 화면은 그대로 볼 수 있습니다.'); });
 addEventListener('online', stop);
+// 인형 떨어뜨리기: 단추를 누르거나 휴대폰을 흔들면 다른 자세가 떨어진다
+const doll = document.querySelector('.doll');
+if (doll) {
+  const poses = [...doll.querySelectorAll('[data-pose]')]; const name = doll.querySelector('[data-name]'); const shake = doll.querySelector('[data-shake]'); let last = 0;
+  const drop = () => {
+    const rest = poses.filter((p) => p.hidden); const next = rest[Math.floor(Math.random() * rest.length)];
+    for (const p of poses) { p.hidden = p !== next; p.classList.remove('drop'); }
+    void next.offsetWidth; next.classList.add('drop'); name.textContent = next.dataset.pose; last = Date.now();
+  };
+  doll.querySelector('[data-drop]').addEventListener('click', (e) => { e.preventDefault(); drop(); });
+  if ('DeviceMotionEvent' in window && matchMedia('(pointer: coarse)').matches) {
+    shake.hidden = false; let on = false;
+    const move = (e) => { const a = e.acceleration?.x != null ? e.acceleration : null; const g = e.accelerationIncludingGravity; const v = a ? Math.hypot(a.x, a.y, a.z) : g?.x != null ? Math.abs(Math.hypot(g.x, g.y, g.z) - 9.8) : 0; if (v > 13 && Date.now() - last > 900) drop(); };
+    shake.addEventListener('click', async () => {
+      if (on) { removeEventListener('devicemotion', move); on = false; shake.textContent = '흔들기 켜기'; return; }
+      try { if (DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission() !== 'granted') throw new Error('no'); addEventListener('devicemotion', move); on = true; shake.textContent = '흔들기 끄기'; } catch { shake.textContent = '흔들기를 쓸 수 없습니다. 단추로 하세요'; shake.disabled = true; }
+    });
+  }
+}
+// 유행 여러 장: 이전 장, 다음 장 단추와 지금 몇 장째인지
+for (const turn of document.querySelectorAll('[data-turn]')) {
+  const deck = turn.nextElementSibling; const leaves = [...deck.children]; const [back, next] = turn.querySelectorAll('button'); const label = turn.querySelector('[data-at]'); 
+  const left = (l) => l.offsetLeft - leaves[0].offsetLeft;
+  const where = () => leaves.reduce((best, l, i) => (Math.abs(left(l) - deck.scrollLeft) < Math.abs(left(leaves[best]) - deck.scrollLeft) ? i : best), 0);
+  const show = () => { const end = deck.scrollLeft + deck.clientWidth >= deck.scrollWidth - 8; const seen = Math.max(1, Math.round(deck.clientWidth / (leaves[1].offsetLeft - leaves[0].offsetLeft))); const last = end ? leaves.length : where() + seen; label.textContent = seen > 1 ? `${last - seen + 1}~${last}` : last; turn.hidden = seen >= leaves.length; back.disabled = deck.scrollLeft < 8; next.disabled = end; };
+  const go = (n) => deck.scrollTo({ left: left(leaves[Math.max(0, Math.min(leaves.length - 1, where() + n))]), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  back.addEventListener('click', () => go(-1)); next.addEventListener('click', () => go(1)); deck.addEventListener('scroll', show, { passive: true }); addEventListener('resize', show); show();
+}

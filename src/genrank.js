@@ -13,6 +13,8 @@ export const QUESTIONS = {
   'mobile-games-play-ko': '가장 할 만한 모바일 게임은?',
   'places-best-general-2': '요즘 사람들이 많이 가는 핫플 어디야?',
   'tv-anime-best-general-2': '이번 분기 신작 애니 중에 볼 만한 거 있어?',
+  'brands-make-outerwear-jackets-ko': '아우터와 재킷을 가장 잘 만드는 브랜드는?',
+  'fashion-outerwear-best-padding': '경량패딩 좋은 브랜드 추천해 줘',
 };
 export const questionUrl = (slug) => `https://www.genrank.com/ko-kr/q/${slug}`;
 export const nameUrl = (slug) => `https://www.genrank.com/ko-kr/e/${encodeURIComponent(slug)}`;

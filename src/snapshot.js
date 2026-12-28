@@ -43,4 +43,10 @@ export const SNAPSHOT = {
   'tv-anime-best-general-2': list([
     ['약사의 혼잣말 3기', 21, 'the-apothecary-diaries-season-3-anime'], ['푸른 상자 2기', 16, '푸른-상자-2기'], ['템빨 ~아이템의 힘~', 13, '템빨-아이템의-힘'], ['스틸 볼 런: 죠죠의 기묘한 모험', 10, 'jojo-s-bizarre-adventure-steel-ball-run-anime'], ['도쿄 리벤저스 삼천전쟁편', 8, '도쿄-리벤저스-삼천전쟁편'], ['블랙 클로버 2기', 7, '블랙-클로버-2기'], ['마법기사 레이어스(2026 리메이크)', 5, '마법기사-레이어스-2026-리메이크'], ['Firefly Wedding', 5, 'firefly-wedding'], ['Fool Night', 4, 'fool-night'], ['야생의 라스트 보스가 나타났다! 2기', 4, '야생의-라스트-보스가-나타났다-2기'],
   ]),
+  'brands-make-outerwear-jackets-ko': list([
+    ['Arc\'teryx', 19, 'arc-teryx-2'], ['Barbour', 16, 'barbour'], ['Patagonia', 13, 'patagonia-2'], ['노스페이스', 13, '노스페이스'], ['몽클레르', 10, '몽클레르'], ['Canada Goose', 8, 'canada-goose'], ['Burberry', 8, 'burberry'], ['Max Mara', 6, 'max-mara'], ['Carhartt WIP', 6, 'carhartt-wip-2'], ['Rab', 5, 'rab-2'], ['유니클로', 5, '유니클로'], ['Columbia', 5, 'columbia'], ['칼하트', 5, '칼하트'], ['Mackage', 4, 'mackage'], ['Stone Island', 4, 'stone-island'], ['Mackintosh', 3, 'mackintosh-2'], ['Baracuta', 3, 'baracuta'], ['폴로 랄프 로렌', 3, '폴로-랄프-로렌'],
+  ]),
+  'fashion-outerwear-best-padding': list([
+    ['유니클로', 17, '유니클로'], ['노스페이스', 15, '노스페이스'], ['무신사 스탠다드', 13, '무신사-스탠다드'], ['SPAO', 11, 'spao'], ['몽벨', 9, '몽벨'], ['탑텐', 8, '탑텐'], ['Patagonia', 7, 'patagonia-2'], ['Arc\'teryx', 6, 'arc-teryx-2'], ['K2', 6, 'k2'], ['블랙야크', 5, '블랙야크'], ['National Geographic apparel brand', 4, 'national-geographic-apparel-brand'], ['노티카 세일링', 4, '노티카-세일링'], ['커버낫', 4, '커버낫'], ['YALE (패션)', 3, 'yale-korean-fashion-brand'], ['무인양품', 3, '무인양품'], ['디스커버리 익스페디션', 3, '디스커버리-익스페디션'], ['디스커버리', 2, '디스커버리'], ['헬리녹스', 2, '헬리녹스'],
+  ]),
 };

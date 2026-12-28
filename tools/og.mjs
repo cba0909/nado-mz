@@ -19,7 +19,7 @@ const size = (t) => `${Math.min(124, Math.floor(1000 / ([...t.replace(/ /g, '')]
 const wrap = (top, mid, sub, more = '') => `<div class="p"><p class="top"><span>${top}</span><span>MZ지망생노트</span></p>${mid}<p class="sub">${sub}</p>${more}</div>`;
 const cell = (t) => `<div style="--c:${size(t)}">${cells(t, 'div')}</div>`;
 
-const jobs = { home: wrap('알림장', '<p class="big2">AI가 빠뜨린 요즘 유행,<br>어른이 숙제로<br>받습니다</p>', '검사 도장은 아이가 찍습니다', `<div class="st">${stamp(3)}</div>`), found: wrap('AI 답변과 조사를 견줬더니', '<p class="big2">AI가 말한<br>요즘 가수,<br>누구의 요즘일까요</p>', '13~39세와 40대 이상의 조사와 견줬습니다'), honor: wrap('임명장', cell('명예MZ'), '유행 숙제 10개, 아이 도장 10개', `<div class="st up">${stamp(3, '', ['명예', 'MZ'])}</div>`), assign: wrap('알림장', '<p class="big2">선생님이<br>숙제를 냈습니다</p>', '어른은 열어서 확인하세요') };
+const jobs = { home: wrap('알림장', '<p class="big2">요즘 애들이 뭘 입고<br>사고 먹고 하는지<br>하루 한 장</p>', '검사 도장은 아이가 찍습니다', `<div class="st">${stamp(3)}</div>`), kind: wrap('갈래별 유행', '<p class="big2">누가 해서 떴고<br>어디서 얼마인지,<br>오늘 해 보는 법까지</p>', '입는 것, 모으는 것, 먹는 것, 노는 것, 하는 말'), found: wrap('AI 답변과 조사를 견줬더니', '<p class="big2">AI가 말한<br>요즘 가수,<br>누구의 요즘일까요</p>', '13~39세와 40대 이상의 조사와 견줬습니다'), honor: wrap('임명장', cell('명예MZ'), '유행 숙제 10개, 아이 도장 10개', `<div class="st up">${stamp(3, '', ['명예', 'MZ'])}</div>`), assign: wrap('알림장', '<p class="big2">선생님이<br>숙제를 냈습니다</p>', '어른은 열어서 확인하세요') };
 for (const h of HOMEWORK) {
   jobs[h.slug] = wrap('오늘의 숙제', cell(h.title), h.short);
   for (const g of [0, 1, 2, 3]) jobs[`${h.slug}-${g}`] = wrap('숙제 검사 결과', cell(h.title), '나도 이 숙제 하기', `<div class="st up">${stamp(g)}</div>`);
@@ -30,8 +30,9 @@ for (const [k, e] of Object.entries(EXAMS)) jobs[`ask-${k}`] = wrap(`지금 뜨�
 for (const a of [0, 25, 50, 75, 100]) for (const b of [0, 25, 50, 75, 100]) jobs[`score-${a}-${b}`] = wrap('우리 애 입맛 시험 성적표', `<div class="s"><span>어른 <b>${a}</b>점</span><span>AI <b>${b}</b>점</span></div>`, a > b ? '어른이 AI를 이겼습니다' : a === b ? '어른과 AI가 비겼습니다' : 'AI가 이겼습니다. 나머지 공부 필요');
 
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
-let n = 0;
+let n = 0; const only = process.argv.slice(2); // 이름을 적으면 그 그림만: node tools/og.mjs home kind
 for (const [name, body] of Object.entries(jobs)) {
+  if (only.length && !only.some((o) => name === o || name.startsWith(`${o}-`))) continue;
   await p.setContent(`<!DOCTYPE html><html lang="ko"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@800&family=Nanum+Pen+Script&display=block"><style>${css}${extra}</style><body>${body}</body></html>`);
   await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: join(out, `${name}.png`) }); n++;
