@@ -90,7 +90,7 @@ export function rank(list, data, now = Date.now()) {
   const said = (h) => lookUp(h, data)?.mentions ?? 0; const day = (h) => (h.seen ? latest(h).date : h.news?.date ?? '');
   const by = (a, b) => said(a) - said(b) || day(b).localeCompare(day(a));
   const hot = list.filter((h) => kindOf(h, now) === 'now').sort(by);
-  const byAi = list.filter((h) => aiSays(h, data)).sort((a, b) => aiSays(b, data).mentions - aiSays(a, data).mentions);
+  const byAi = list.filter((h) => !hot.includes(h) && aiSays(h, data)).sort((a, b) => aiSays(b, data).mentions - aiSays(a, data).mentions);
   const rest = list.filter((h) => !hot.includes(h) && !byAi.includes(h)).sort(by);
   const out = [];
   while (byAi.length || hot.length) { if (hot.length) out.push(hot.shift()); if (byAi.length) out.push(byAi.shift()); }

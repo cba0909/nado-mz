@@ -17,6 +17,9 @@ const COUNT = {
   'meringue-roll': [...SNACK, /머랭/, '머랭'], 'hoppang-pizza': [...SNACK, /호빵피자/, '호빵 피자'],
   'paper-dog': [...PLAY, /종이강아지/, '종이 강아지'], 'copy-the-doll': [...PLAY, /인형(을)?따라|카피더몽키|융엘스코그/, '인형 따라 하기, 카피 더 몽키'],
   gotgam: [...PLAY, /곶감/, '곶감'], 'haru-haru': [...PLAY, /하루하루/, '하루하루'], 'love-conditions': [...SONG, /연애의조건/, '연애의 조건'],
+  // 기사에 났던 놀이. 같은 질문의 답에서 찾는다
+  'cops-and-robbers': [...PLAY, /경찰과도둑|경찰과도적|술래잡기/, '경찰과 도둑, 술래잡기'], 'pen-deco': [...PLAY, /볼펜|볼꾸/, '볼펜, 볼꾸'], 'keycap-keyring': [...PLAY, /키캡/, '키캡'],
+  'cham-cham-cham': [...PLAY, /참참참/, '참참참'], 'pizza-rice-cake': [...SNACK, /설기/, '설기'],
   'village-chief': [...PLAY, /이장님|이마을에서는/, '이장님, 이 마을에서는'], raura: [...SONG, /라우럴/, '라우럴'],
 };
 
@@ -36,11 +39,11 @@ async function texts(q, week) {
 const ALSO = { '귀덮개 모자': '군밤, 트루퍼, 트래퍼', 감자칩: '감자칩, 포카칩', 포켓몬: '포켓몬, 피카츄' };
 const out = {};
 for (const [slug, [q, ai, aiRe, re, words, n = WEEKS]] of Object.entries(COUNT)) {
-  const w = weeks(n); const all = []; for (const x of w) all.push(...await texts(q, x));
+  const w = weeks(n); const each = []; for (const x of w) each.push(await texts(q, x)); const all = each.flat();
   const hit = (r) => all.filter((t) => r.test(t)).length;
-  out[slug] = { q, from: w[0], to: LAST, weeks: n, total: all.length, n: hit(re), words, ai, aiWords: ALSO[ai] ?? ai, aiN: hit(aiRe) };
+  out[slug] = { q, from: w[0], to: LAST, weeks: n, total: all.length, n: hit(re), words, ai, aiWords: ALSO[ai] ?? ai, aiN: hit(aiRe), by: each.map((l) => l.filter((t) => re.test(t)).length) };
   console.log(slug, all.length, `${ai} ${out[slug].aiN}`, out[slug].n);
 }
-writeFileSync(join(import.meta.dirname, '..', 'src', 'nine.js'), `// tools/nine.mjs가 만든 파일. GenRank의 AI 답변 글에서 센 수만 적는다. n은 유행, aiN은 AI가 많이 말한 것이 나온 답의 수.
+writeFileSync(join(import.meta.dirname, '..', 'src', 'nine.js'), `// tools/nine.mjs가 만든 파일. GenRank의 AI 답변 글에서 센 수만 적는다. n은 유행, aiN은 AI가 많이 말한 것이 나온 답의 수, by는 유행이 나온 답을 주마다 센 수.
 export const HAT = { 'warm-winter-hats-ear-coverage': '한겨울에 귀까지 덮는 방한 모자 어느 브랜드가 따뜻해?' };
 export const NINE = {\n${Object.entries(out).map(([k, v]) => `  '${k}': ${JSON.stringify(v)},`).join('\n')}\n};\n`);

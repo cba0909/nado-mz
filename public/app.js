@@ -13,6 +13,16 @@ for (const b of document.querySelectorAll('[data-share]')) {
     }
   });
 }
+// 아이에게 건넬 첫마디만 보낸다. 주소는 붙이지 않는다.
+for (const b of document.querySelectorAll('[data-say]')) {
+  b.hidden = false; const told = b.closest('.doit').querySelector('[data-told]');
+  b.addEventListener('click', async () => {
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text: b.dataset.say }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      await navigator.clipboard.writeText(b.dataset.say); told.textContent = '이 말을 복사했습니다. 아이와의 대화방에 붙여 넣으세요.';
+    } catch { told.textContent = '복사하지 못했습니다. 위의 말을 그대로 건네 보세요.'; }
+  });
+}
 // 숙제는 세 개까지만 고를 수 있다
 const boxes = [...document.querySelectorAll('.choose input')];
 const limit = () => { const full = boxes.filter((b) => b.checked).length >= 3; for (const b of boxes) b.disabled = full && !b.checked; };
@@ -49,7 +59,7 @@ if (doll) {
 }
 // 유행 여러 장: 이전 장, 다음 장 단추와 지금 몇 장째인지
 for (const turn of document.querySelectorAll('[data-turn]')) {
-  const deck = turn.nextElementSibling; const leaves = [...deck.children]; const [back, next] = turn.querySelectorAll('button'); const label = turn.querySelector('[data-at]'); 
+  const deck = turn.parentElement.querySelector('.deck'); const leaves = [...deck.children]; const [back, next] = turn.querySelectorAll('button'); const label = turn.querySelector('[data-at]'); 
   const left = (l) => l.offsetLeft - leaves[0].offsetLeft;
   const where = () => leaves.reduce((best, l, i) => (Math.abs(left(l) - deck.scrollLeft) < Math.abs(left(leaves[best]) - deck.scrollLeft) ? i : best), 0);
   const show = () => { const end = deck.scrollLeft + deck.clientWidth >= deck.scrollWidth - 8; const seen = Math.max(1, Math.round(deck.clientWidth / (leaves[1].offsetLeft - leaves[0].offsetLeft))); const last = end ? leaves.length : where() + seen; label.textContent = seen > 1 ? `${last - seen + 1}~${last}` : last; turn.hidden = seen >= leaves.length; back.disabled = deck.scrollLeft < 8; next.disabled = end; };

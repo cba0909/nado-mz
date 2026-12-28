@@ -2,6 +2,8 @@
 // 기기는 서버가 만든 임의의 번호로만 구분한다. 이름, 연락처, IP는 적지 않는다.
 import { SNAPSHOT } from './snapshot.js';
 import { QUESTIONS, fetchAll, thisWeek } from './genrank.js';
+import { HOMEWORK } from './homework.js';
+import { lookUp } from './pick.js';
 
 const HOUR = 3_600_000;
 const ASKED = Object.keys(QUESTIONS).join(',');
@@ -15,6 +17,9 @@ export class Book {
       'CREATE TABLE IF NOT EXISTS mark (hw TEXT, device TEXT, grade INTEGER, at INTEGER, PRIMARY KEY (hw, device))',
       'CREATE TABLE IF NOT EXISTS vote (hw TEXT, device TEXT, v TEXT, PRIMARY KEY (hw, device))',
       'CREATE TABLE IF NOT EXISTS seen (device TEXT PRIMARY KEY, at INTEGER)',
+      // came: 유행의 이름이 GenRank 자료에 처음 나온 주. ahead: 그 기기가 숙제를 처음 한 때(다시 찍어도 바뀌지 않는다).
+      'CREATE TABLE IF NOT EXISTS came (hw TEXT PRIMARY KEY, week TEXT)',
+      'CREATE TABLE IF NOT EXISTS ahead (hw TEXT, device TEXT, at INTEGER, PRIMARY KEY (hw, device))',
       'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)',
     ]) this.sql.exec(q);
   }
@@ -49,11 +54,18 @@ export class Book {
         this.sql.exec('INSERT INTO snap (q, week, body) VALUES (?, ?, ?) ON CONFLICT (q, week) DO UPDATE SET body = excluded.body', q, d.week, JSON.stringify(d));
         this.sql.exec('DELETE FROM snap WHERE q = ? AND week NOT IN (SELECT week FROM snap WHERE q = ? ORDER BY week DESC LIMIT 26)', q, q);
       }
+      this.rollCall();
       this.setMeta('error', '');
       return true;
     }).catch((e) => { this.setMeta('error', String(e.message).slice(0, 80)); console.log('GenRank 읽기 실패:', e.message); return false; })
       .finally(() => { this.busy = null; });
     return this.busy;
+  }
+
+  /** 출석 확인: 새로 받은 자료에 유행의 이름이 나왔으면 그 주를 적어 둔다. 한번 적은 주는 바꾸지 않는다. */
+  rollCall() {
+    const data = this.latest();
+    for (const h of HOMEWORK) { const l = lookUp(h, data); const at = l?.top ? l.week : l?.elsewhere ? data[l.elsewhere.q].week : null; if (at) this.sql.exec('INSERT INTO came (hw, week) VALUES (?, ?) ON CONFLICT (hw) DO NOTHING', h.slug, at); }
   }
 
   counts(hw) {
@@ -68,7 +80,7 @@ export class Book {
     switch (m.op) {
       case 'data': {
         if (this.due()) this.ctx.waitUntil(this.refresh());
-        return json(this.latest());
+        return json({ ...this.latest(), came: Object.fromEntries(this.rows('SELECT hw, week FROM came').map((r) => [r.hw, r.week])) });
       }
       case 'refresh': return json({ ran: this.due() ? await this.refresh() : null });
       case 'week': {
@@ -77,10 +89,10 @@ export class Book {
       }
       case 'hw': return json({ ...this.counts(m.hw), mine: this.rows('SELECT grade FROM mark WHERE hw = ? AND device = ?', m.hw, m.device ?? '')[0]?.grade ?? null, myVote: this.rows('SELECT v FROM vote WHERE hw = ? AND device = ?', m.hw, m.device ?? '')[0]?.v ?? null });
       // 같은 기기가 다시 누르면 줄이 늘지 않고 도장과 찍은 날만 바뀐다.
-      case 'mark': this.sql.exec('INSERT INTO mark (hw, device, grade, at) VALUES (?, ?, ?, ?) ON CONFLICT (hw, device) DO UPDATE SET grade = excluded.grade, at = excluded.at', m.hw, m.device, m.grade, Date.now()); return json(this.counts(m.hw));
+      case 'mark': this.sql.exec('INSERT INTO ahead (hw, device, at) VALUES (?, ?, COALESCE((SELECT at FROM mark WHERE hw = ? AND device = ?), ?)) ON CONFLICT (hw, device) DO NOTHING', m.hw, m.device, m.hw, m.device, Date.now()); this.sql.exec('INSERT INTO mark (hw, device, grade, at) VALUES (?, ?, ?, ?) ON CONFLICT (hw, device) DO UPDATE SET grade = excluded.grade, at = excluded.at', m.hw, m.device, m.grade, Date.now()); return json(this.counts(m.hw));
       case 'vote': this.sql.exec('INSERT INTO vote (hw, device, v) VALUES (?, ?, ?) ON CONFLICT (hw, device) DO UPDATE SET v = excluded.v', m.hw, m.device, m.v); return json(this.counts(m.hw));
       case 'seen': this.sql.exec('INSERT INTO seen (device, at) VALUES (?, ?) ON CONFLICT (device) DO NOTHING', m.device, Date.now()); return json({ ok: true });
-      case 'mine': return json(this.rows('SELECT hw, grade, at FROM mark WHERE device = ?', m.device));
+      case 'mine': return json(this.rows('SELECT m.hw, m.grade, m.at, COALESCE(a.at, m.at) AS first FROM mark m LEFT JOIN ahead a ON a.hw = m.hw AND a.device = m.device WHERE m.device = ?', m.device));
       case 'stats': return json({
         got: this.rows('SELECT COUNT(*) AS n FROM seen')[0].n,
         did: this.rows('SELECT COUNT(DISTINCT device) AS n FROM mark')[0].n,

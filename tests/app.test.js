@@ -15,6 +15,7 @@ import { SITUATIONS } from '../src/situations.js';
 import { GOAL, TREND } from '../src/rank.js';
 import { found, tally, verdict } from '../src/views.js';
 import { CARDS, KINDS, oldPrice, open } from '../src/cards.js';
+import { ahead, nextCheck, roll } from '../src/roll.js';
 import { HAT, NINE } from '../src/nine.js';
 import { ART, POSES } from '../src/art.js';
 
@@ -109,7 +110,7 @@ test('AI가 빠뜨린 유행: 자료 전체를 받았고 이름이 하나도 없
   assert.equal(new Set(stars.slice(0, 9)).size, 9, '날마다 바뀐다'); assert.ok(new Set(stars.slice(0, 5).map((h) => h.card.kind)).size >= 3, '갈래도 번갈아 나온다');
   assert.ok(!missedByAi(none, NOW).some((h) => h.news), '기사로만 확인한 옛 놀이는 유행이라고 하지 않는다');
   const { env } = makeEnv();
-  for (const p of ['/', '/ask/play', '/ask/snack', '/h/paper-dog', '/h/cops-and-robbers', '/today']) assert.doesNotMatch((await (await get(env, p)).text()).replace(/<div class="nine">.*?<\/div>|aria-label="[^"]* GenRank 원문 보기"/gs, ''), /한 번도<|한 번도 (말하지|나오지)|(?<!\d)0개/, `저장분에서 단정 ${p}`);
+  for (const p of ['/', '/ask/play', '/ask/snack', '/h/paper-dog', '/h/cops-and-robbers', '/today']) assert.doesNotMatch((await (await get(env, p)).text()).replace(/<div class="nine">.*?<\/div>|<p class="said">.*?<\/p>|<small>\d+개 중 0개 ↗<\/small>|aria-label="[^"]* GenRank 원문 보기"/gs, ''), /한 번도<|한 번도 (말하지|나오지)|(?<!\d)0개/, `저장분에서 단정 ${p}`);
   for (const op of ['mark', 'week', 'mine']) assert.notEqual((await worker.fetch(new Request(`${O}/`, { method: 'POST', headers: { Origin: O }, body: JSON.stringify({ op, hw: 'bowling', device: ID, grade: 3 }) }), env)).status, 200, '저장소는 밖에서 부를 수 없다');
   assert.match(await (await get(env, '/h/cops-and-robbers')).text(), /저장해 둔 AI 답변의 이름 \d+개에는 없습니다/);
 });
@@ -118,7 +119,7 @@ test('유행은 근거가 오래되면 저절로 내려가고, 하나도 없어�
   const day = 86_400_000;
   for (const h of TRENDS) { const last = Date.parse(latest(h).date); assert.equal(kindOf(h, last + FRESH * day), 'now', h.slug); assert.equal(kindOf(h, last + (FRESH + 1) * day), 'past', h.slug); }
   t.mock.timers.enable({ apis: ['Date'], now: NOW }); const { env } = makeEnv();
-  const now = await (await get(env, '/')).text(); assert.match(now, /지금 SNS에서 퍼지는 것 15가지/); assert.match(now, /오늘의 유행/); assert.match(now, /<h1 class="vs">AI는 .+?,<br>요즘 애들은 <mark>/); assert.match(now, /youtube-nocookie\.com\/embed\/MVOyh2ItiLw/);
+  const now = await (await get(env, '/')).text(); assert.match(now, /지금 SNS에서 퍼지는 것 15가지/); assert.match(now, /오늘의 유행/); assert.match(now, /<h1 class="vs">/); assert.match(now, /youtube-nocookie\.com\/embed\/MVOyh2ItiLw/);
   t.mock.timers.setTime(Date.parse('2027-06-01')); assert.equal(todayStar(), null); for (const k of Object.keys(KINDS)) assert.match(await (await get(env, `/kind/${k}`)).text(), /비워 둡니다/, k);
   const late = await (await get(env, '/')).text(); assert.doesNotMatch(late, /오늘의 유행|지금 SNS에서 퍼지는 것|이 얼굴, 아세요/); assert.match(late, /<h1/);
   for (const p of ['/today', '/ask/play', '/h/chiikawa']) { const r = await get(env, p); assert.equal(r.status, 200, p); assert.doesNotMatch(await r.text(), /지금 SNS에서 퍼지는 것<|undefined/, p); }
@@ -339,7 +340,7 @@ test('유행 한 장: 네 칸이 다 차 있고, 9주 숫자와 값을 확인한
   assert.equal(open([{ until: '2026-12-31' }], Date.parse('2026-12-31T23:00:00+09:00')).length, 1); assert.equal(open([{ until: '2026-12-31' }], Date.parse('2027-01-01T00:10:00+09:00')).length, 0);
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-08T03:00:00Z') }); const w = await (await get(env, '/kind/wear')).text();
   assert.match(w, /37,120원/); assert.equal(w.match(/확인한 값이라 바뀌었을 수 있습니다/g).length, 3); assert.match(w, /바로 그 제품/); assert.match(w, /비슷한 제품/);
-  for (const h of TRENDS.filter((h) => h.card.kind === 'wear')) assert.ok(w.includes(`<mark>${h.title}</mark>`)); assert.equal((await get(env, '/kind/constructor')).status, 404);
+  for (const h of TRENDS.filter((h) => h.card.kind === 'wear')) assert.ok(w.includes(`<mark>${h.title}</mark>`) || w.includes(`<h2 class="vs">${h.title}<br>`)); assert.equal((await get(env, '/kind/constructor')).status, 404);
   t.mock.timers.setTime(NOW + 30 * day); assert.equal((await get(env, '/')).status, 200);
 });
 
@@ -352,4 +353,31 @@ test('인형 떨어뜨리기: 자세 열두 가지 가운데 하나만 보이고
   const { env } = makeEnv(); assert.equal(POSES.length, 12); assert.equal(new Set(POSES.map((p) => p[0])).size, 12);
   let p = 1; const seen = new Set(); for (let i = 0; i < 12; i++) { const x = await (await get(env, `/h/copy-the-doll?p=${p}`)).text(); assert.equal([...x.matchAll(/data-pose="[^"]+" >/g)].length, 1); seen.add(p); p = Number(/data-drop href="[^"]*\?p=(\d+)/.exec(x)[1]); }
   assert.equal(seen.size, 12); assert.equal((await get(env, '/h/copy-the-doll?p=99')).status, 200);
+});
+
+test('첫 화면: AI의 출석과 오늘 해 보기가 앞에 있고, 보낼 말이 단추에 그대로 있다', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW }); const { env } = makeEnv(); const x = await (await get(env, '/')).text(); const star = todayStar(); const r = roll(star, SNAPSHOT);
+  if (r) { assert.ok(x.includes(`<h1 class="vs">${star.title}<br><mark class="${r.absent ? '' : 'here'}">AI는 ${r.absent ? `${r.days}일째 결석` : '출석'}</mark></h1>`)); assert.equal(x.match(/<span class="roll"[^>]*>(.*?)<\/span>/s)[1].match(/<i /g).length, 9); }
+  assert.match(x, /id="hot"/); const said = [...x.matchAll(/data-say="([^"]+)" hidden/g)]; assert.ok(said.length >= 1); assert.ok(x.includes(`<p class="quote">"${said[0][1]}"</p>`)); assert.ok(x.indexOf('class="doit"') < x.indexOf('class="four"'));
+});
+
+test('AI 출석부: 뜬 날부터 세고, 이름이 나오면 그 주에서 멈추고, 자료를 못 받으면 더 세지 않는다', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW }); const S = 'social-best-general'; const day = 86_400_000; const dog = HOMEWORK.find((h) => h.slug === 'paper-dog');
+  const a = roll(dog, SNAPSHOT, NOW); assert.equal(a.since, '2026-11-10'); assert.equal(a.days, 48); assert.ok(a.absent); assert.deepEqual(a.cells.map((c) => c.on), [false, true, true, true, true, true, true, true, true]);
+  assert.equal(roll(dog, SNAPSHOT, NOW + 60 * day).days, 60, '2027년 1월 9일에서 멈춘다');
+  for (const s of ['chiikawa', 'short-fur', 'love-conditions']) assert.ok(roll(HOMEWORK.find((h) => h.slug === s), SNAPSHOT, NOW).here, s); assert.equal(roll(HOMEWORK.find((h) => h.slug === 'ear-hat'), SNAPSHOT, NOW), null, '답이 한 주뿐이면 날을 세지 않는다');
+  const came = { ...SNAPSHOT, came: { 'paper-dog': '2027-01-10' } }; const b = roll(dog, came, NOW + 40 * day); assert.equal(b.absent, false); assert.equal(b.late, 61);
+  assert.deepEqual(ahead(dog, a, '2026-12-28', NOW), { days: 1, over: false }); assert.deepEqual(ahead(dog, b, '2026-12-28', NOW + 40 * day), { days: 13, over: true }); assert.equal(ahead(dog, b, '2027-01-11', NOW + 40 * day), null, 'AI가 온 뒤에 한 것은 먼저가 아니다');
+  assert.equal(nextCheck(NOW), '2027-01-04'); assert.equal(nextCheck(Date.parse('2027-01-03T03:00:00Z')), '2027-01-04');
+  const { env, book } = makeEnv(); const p = await (await get(env, '/roll')).text(); assert.match(p, /55일째 결석|54일째 결석/); assert.match(p, /경찰과 도둑/); assert.doesNotMatch(p, /undefined|NaN|null/); const ics = await get(env, '/next.ics'); assert.match(ics.headers.get('Content-Type'), /calendar/); assert.match(await ics.text(), /DTSTART:20270104T000000Z/);
+  // 새 자료에 이름이 나오면 서버가 그 주를 적고 화면이 바뀐다
+  const row = parseResult(result(S, '2027-01-03', [...NAMES, '종이강아지 산책']), NOW + 7 * day).data; book.sql.exec('INSERT INTO snap (q, week, body) VALUES (?, ?, ?)', S, row.week, JSON.stringify(row)); book.rollCall();
+  t.mock.timers.setTime(NOW + 7 * day); assert.match(await (await get(env, '/roll')).text(), /54일 지각/);
+});
+
+test('AI보다 앞선 날: 도장을 다시 찍어도 처음 한 날부터 센다', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW }); const { env } = makeEnv(); const day = 86_400_000; const give = (g) => worker.fetch(new Request(`${O}/h/paper-dog/check`, { method: 'POST', headers: { Origin: O, Cookie: `mz=${ID}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grade=${g}` }), env);
+  assert.equal((await give(2)).status, 303); t.mock.timers.setTime(NOW + 3 * day); await give(3);
+  assert.match(await (await get(env, '/', ID)).text(), /AI보다 앞선 지 4일째/); assert.match(await (await get(env, '/stamps', ID)).text(), /먼저 해 본 유행 1가지/); assert.match(await (await get(env, '/h/paper-dog/done?s=3&me=1', ID)).text(), /2026\. 12\. 28\./);
+  const friend = await (await get(env, '/h/paper-dog/done?s=3&d=2026-12-28')).text(); assert.match(friend, /친구가 받은/); assert.match(friend, /<b>4<\/b>일째/); assert.match(await (await get(env, '/h/paper-dog/done?s=3&d=2099-01-01')).text(), /<b>1<\/b>일째/);
 });

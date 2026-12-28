@@ -5,6 +5,7 @@ import { HOMEWORK, find, kindOf } from './homework.js';
 import { KINDS } from './cards.js';
 import { DEFAULTS, missedByAi, ofKind, pick, readChoice, todayStar, trending } from './pick.js';
 import { ADULTS, EXAMS, aiAnswer, isAnswer, makeExam, readAnswer, score, sheetId } from './exam.js';
+import { calendar, today } from './roll.js';
 import { risingOf } from './rising.js';
 import { SITUATIONS, findSituation } from './situations.js';
 import { officeTube, whoseNow } from './survey.js';
@@ -28,6 +29,8 @@ async function ask(env, msg) {
 /** 저장소가 멈춰도 화면은 나온다. 대신 쓸 값을 함께 받는다. */
 const tryAsk = (env, msg, other) => ask(env, msg).catch((e) => { console.log('저장소 오류:', e.message); return other; });
 const getMine = async (env, device) => (device ? await tryAsk(env, { op: 'mine', device }, null) : []);
+/** 그 숙제를 처음 한 날 */
+const firstDay = (mine, hw) => { const m = mine?.find((x) => x.hw === hw.slug); return m ? today(m.first ?? m.at) : today(); };
 /** 내일 첫 화면에 오를 숙제 */
 const tomorrowOf = (today) => { const n = todayStar(Date.now() + 86_400_000); return n && n !== today ? n : null; };
 const getData = (env) => tryAsk(env, { op: 'data' }, SNAPSHOT);
@@ -65,7 +68,7 @@ async function route(req, env, url) {
 
   if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (path === '/sitemap.xml') {
-    const all = ['/', ...Object.keys(KINDS).map((k) => `/kind/${k}`), '/found', '/assign', '/about', ...Object.keys(EXAMS).flatMap((k) => [`/ask/${k}`, `/exam/${k}`]), ...SITUATIONS.map((s) => `/when/${s.slug}`), ...HOMEWORK.map((h) => `/h/${h.slug}`)];
+    const all = ['/', ...Object.keys(KINDS).map((k) => `/kind/${k}`), '/roll', '/found', '/assign', '/about', ...Object.keys(EXAMS).flatMap((k) => [`/ask/${k}`, `/exam/${k}`]), ...SITUATIONS.map((s) => `/when/${s.slug}`), ...HOMEWORK.map((h) => `/h/${h.slug}`)];
     return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${all.map((p) => `<url><loc>${url.origin}${p}</loc></url>`).join('')}</urlset>`, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
   }
   if (path === '/api/stats') { const s = await tryAsk(env, { op: 'stats' }, null); return Response.json(s ?? { error: '지금은 셀 수 없습니다' }, { status: s ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }); }
@@ -79,8 +82,8 @@ async function route(req, env, url) {
   }
   if (parts[0] === 'kind' && parts.length === 2) {
     const k = parts[1]; if (!Object.hasOwn(KINDS, k)) return missing(url);
-    const list = ofKind(k); const mine = await getMine(env, device);
-    return page(url, { title: `요즘 애들이 ${V.DOING[k]} | MZ지망생노트`, desc: `${list.length ? `${list.map((h) => h.title).join(', ')}. ` : ''}${V.eul(KINDS[k])} 한 장씩, 누가 해서 떴고 어디서 얼마인지와 돈 안 들이고 해 보는 법을 적었습니다.`, og: 'kind', canonical: path, body: V.kindPage({ k, list, mine: mine ?? [] }) }, 200, cookie);
+    const list = ofKind(k); const [data, mine] = await Promise.all([getData(env), getMine(env, device)]);
+    return page(url, { title: `요즘 애들이 ${V.DOING[k]} | MZ지망생노트`, desc: `${list.length ? `${list.map((h) => h.title).join(', ')}. ` : ''}${V.eul(KINDS[k])} 한 장씩, 누가 해서 떴고 어디서 얼마인지와 돈 안 들이고 해 보는 법을 적었습니다.`, og: 'kind', canonical: path, body: V.kindPage({ k, list, mine: mine ?? [], data }) }, 200, cookie);
   }
   if (path === '/today') {
     const choice = readChoice(q); const data = await getData(env);
@@ -104,8 +107,8 @@ async function route(req, env, url) {
     }
     if (parts[2] === 'done') {
       const s = q.get('s'); if (!/^[0-3]$/.test(s ?? '')) return go(url, `/h/${hw.slug}`);
-      const grade = Number(s); const me = q.get('me') === '1'; const [data, mine] = await Promise.all([getData(env), me ? getMine(env, device) : null]);
-      return page(url, { title: `${hw.title} 숙제, "${V.GRADE[grade].label}" | MZ지망생노트`, desc: `${hw.short}. 나도 같은 숙제를 받아 보세요.`, og: `${hw.slug}-${grade}`, noindex: true, canonical: `/h/${hw.slug}`, body: V.checked({ hw, grade, me, mine, origin: url.origin, tomorrow: tomorrowOf(hw), data }) });
+      const d = q.get('d'); const day = isWeek(d) && d <= today() ? d : today(); const grade = Number(s); const me = q.get('me') === '1'; const [data, mine] = await Promise.all([getData(env), me ? getMine(env, device) : null]);
+      return page(url, { title: `${hw.title} 숙제, "${V.GRADE[grade].label}" | MZ지망생노트`, desc: `${hw.short}. 나도 같은 숙제를 받아 보세요.`, og: `${hw.slug}-${grade}`, noindex: true, canonical: `/h/${hw.slug}`, body: V.checked({ hw, grade, me, mine, origin: url.origin, tomorrow: tomorrowOf(hw), data, day: me ? firstDay(mine, hw) : day }) });
     }
   }
   if (parts[0] === 'ask' && parts.length === 2) {
@@ -117,9 +120,14 @@ async function route(req, env, url) {
     const data = await getData(env); const f = whoseNow(data) ?? whoseNow(SNAPSHOT);
     return page(url, { title: 'AI가 말한 요즘 가수, 누구의 요즘일까 | MZ지망생노트', desc: `"요즘 가장 인기 있는 가수"를 물은 AI 답변 ${f.trials}개를 한국갤럽의 13~39세, 40대 이상 조사와 견줬습니다.`, og: 'found', canonical: path, body: V.found({ f, tube: officeTube(data), missed: missedByAi(data), hot: trending().length, data }) }, 200, cookie);
   }
+  if (path === '/roll') {
+    const data = await getData(env);
+    return page(url, { title: 'AI 출석부: 유행이 뜨면 AI는 며칠 만에 올까 | MZ지망생노트', desc: '지금 SNS에서 퍼지는 유행이 여러 AI의 답변에 나왔는지 아홉 주 동안 출석을 불렀습니다. 아직 결석인 유행을 먼저 해 보세요.', og: 'roll', canonical: path, body: V.rollPage({ data, star: todayStar() }) }, 200, cookie);
+  }
+  if (path === '/next.ics') return new Response(calendar(url.origin), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'attachment; filename="mz-roll.ics"', 'Cache-Control': 'no-store' } });
   if (path === '/stamps') {
-    const mine = await getMine(env, device);
-    return page(url, { title: '내 도장 | MZ지망생노트', desc: '지금까지 받은 숙제 도장을 모아 봅니다.', noindex: true, body: V.stamps({ mine: mine ?? [], failed: mine === null }) }, 200, cookie);
+    const [data, mine] = await Promise.all([getData(env), getMine(env, device)]);
+    return page(url, { title: '내 도장 | MZ지망생노트', desc: '지금까지 받은 숙제 도장을 모아 봅니다.', noindex: true, body: V.stamps({ mine: mine ?? [], failed: mine === null, data }) }, 200, cookie);
   }
   if (path === '/honor') {
     const me = q.get('me') === '1'; const mine = me ? await getMine(env, device) : null;

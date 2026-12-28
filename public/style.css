@@ -25,8 +25,8 @@ a:hover { color: var(--green); }
 .label span { font-weight: 800; font-size: 17px; }
 .give { font-weight: 700; font-size: 15px; padding: 11px 0; text-decoration-color: var(--ink); }
 /* 책갈피: 휴대폰에서는 엄지가 닿는 아래에 붙인다. 펴 놓은 쪽만 종이 색으로 올라온다. */
-.cover nav { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--cover); border-top: 2px solid var(--ink); padding: 0 6px env(safe-area-inset-bottom); }
-.cover nav a { display: grid; place-items: center; height: calc(var(--bar) - 2px); font-size: 15px; font-weight: 700; text-decoration: none; letter-spacing: -.02em; }
+.cover nav { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, auto); background: var(--cover); border-top: 2px solid var(--ink); padding: 0 6px env(safe-area-inset-bottom); }
+.cover nav a { display: grid; place-items: center; height: calc(var(--bar) - 2px); font-size: clamp(14px, 3.9vw, 15.5px); font-weight: 700; text-decoration: none; letter-spacing: -.04em; white-space: nowrap; }
 .cover nav a:hover { color: var(--ink); }
 .cover nav a[aria-current] { background: var(--paper); border: solid var(--ink); border-width: 0 2px 2px; margin-top: -2px; height: calc(var(--bar) - 7px); font-weight: 800; color: var(--red); }
 main { max-width: 1120px; margin: 0 auto; }
@@ -355,7 +355,16 @@ details .plain li:last-child, details .seen li:last-child { border-bottom: 0; }
 .deck { display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% - 26px); gap: 26px; align-items: stretch; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; margin-right: calc(var(--right) * -1); padding: 0 var(--right) 6px 0; }
 .leaf { scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column; }
 .leaf > .art, .leaf > .tv { width: 100%; }
-.leaf .go2 { margin-top: auto; padding-top: 16px; }
+/* 바로 할 일: 그림보다 먼저 온다 */
+.doit { margin: 0 0 18px; border-top: 2px solid var(--green); padding-top: 12px; }
+.doit p { margin: 0 0 6px; }
+.doit .quote { font-size: 18px; font-weight: 700; }
+.doit .pencil { width: 100%; margin: 4px 0 2px; }
+.doit .free { line-height: 1.55; margin-top: 12px; }
+.doit .go2 { margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 18px; }
+.doit .go2 .go { margin: 4px 0 0; }
+.doit .note:empty { margin: 0; }
+/* 발견: 유행마다 한 칸, AI 답변에 없던 것을 색연필로 칠한다 */
 .leaf + .leaf { border-left: 2px dashed var(--rule); padding-left: 24px; margin-left: -2px; }
 .leaf .vs { font-size: clamp(23px, 6.6vw, 34px); line-height: 1.36; margin: 0 0 8px; letter-spacing: -.04em; }
 .vs mark { color: var(--red); background: none; }
@@ -390,7 +399,7 @@ details .plain li:last-child, details .seen li:last-child { border-bottom: 0; }
 
 .four + .ice, .four + .say { border-top: 0; margin-top: 0; }
 
-.intro { margin: 14px 0 12px; font-size: 16px; line-height: 1.5; color: var(--soft); }
+.intro { margin: 0 0 10px; font-size: 16px; line-height: 1.5; color: var(--soft); }
 .pager { display: flex; align-items: center; gap: 18px; margin: 0 0 8px; max-width: none; font-variant-numeric: tabular-nums; }
 .pager[hidden] { display: none; }
 .pager .text { margin: 0; }
@@ -407,11 +416,52 @@ details .plain li:last-child, details .seen li:last-child { border-bottom: 0; }
   .leaf + .leaf { padding-left: 28px; }
   .leaf .vs { font-size: 32px; }
   .kinds, .page > .kinds:first-child { margin-right: 0; }
-  .leaf .go2 .mini, .leaf .go2 .go { margin: 0; }
+  .doit .pencil { width: auto; }
+  .doit .go2 { justify-content: flex-start; }
+  .doit .go2 .mini, .doit .go2 .go { margin: 0; }
   .four { grid-template-columns: 82px 1fr; }
   .page.first { padding-top: 26px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .doll .drop { animation: drop .3s cubic-bezier(.23, 1, .32, 1) both; }
   @keyframes drop { from { transform: translateY(-60%) rotate(-28deg); } }
+}
+
+/* AI 출석부. 한 칸이 한 주. 빨간 빗금은 결석, 초록 동그라미는 출석. */
+.roll { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 360px; border: 1.5px solid var(--green); }
+.roll i { height: 28px; background: center / 100% 100% no-repeat; }
+.roll i + i { border-left: 1px solid var(--green); }
+.roll .out { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28' preserveAspectRatio='none'%3E%3Cpath d='M9 24 31 4' stroke='%23d4213d' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.roll .in { background-size: auto 100%; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='8.5' fill='none' stroke='%2317683f' stroke-width='3.2'/%3E%3C/svg%3E"); }
+.said { margin: 0 0 7px; font-size: 16px; line-height: 1.5; }
+.vs + .short { font-size: 17px; margin: -6px 0 6px; }
+.rollline { display: block; margin: 0 0 14px; text-decoration: none; }
+.rollline small { display: block; margin-top: 5px; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.rollline u { text-underline-offset: 4px; text-decoration-color: var(--green); }
+.ahead { margin: -6px 0 10px; font-size: 16px; }
+.ahead a { display: block; padding: 9px 0; }
+.ahead b, .aheads b { font-weight: 800; }
+.early { margin: 22px auto 8px; max-width: 420px; }
+.early .roll, .early p { margin-left: auto; margin-right: auto; }
+.count2 { font: 800 24px/1.3 var(--title); letter-spacing: -.03em; }
+.count2 b { font: 400 76px/.9 var(--pen); color: var(--red); letter-spacing: -.02em; vertical-align: -6px; }
+.vs mark.here { color: var(--green); }
+.key > span { display: flex; align-items: center; gap: 7px; }
+.key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 15px; color: var(--soft); margin: 26px 0 10px; }
+.key .roll { width: 32px; }
+.key .roll i { height: 24px; }
+.book { list-style: none; margin: 0 0 16px; padding: 0; border-top: 2px solid var(--green); }
+.book li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.book p { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin: 0 0 6px; max-width: none; }
+.book b { font: 800 19px/1.4 var(--title); letter-spacing: -.03em; }
+.book strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.book .roll { max-width: none; }
+.book small { display: block; margin-top: 6px; font-size: 14px; line-height: 1.6; color: var(--soft); }
+.book small a, .said a { display: inline-block; padding: 3px 0; }
+.said2 { max-width: 460px; }
+.said2 .nrow { min-height: 44px; text-decoration: none; }
+.dots { margin: 0; padding-left: 20px; max-width: 40em; }
+.dots li { margin: 0 0 8px; }
+@media (min-width: 900px) {
+  .book { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
 }
