@@ -81,7 +81,10 @@
 | 라면 | `food-instant-best-spicy-ramen` 요즘 제일 인기 많은 매운 라면 추천해 줘 |
 | 게임 | `mobile-games-play-ko` 가장 할 만한 모바일 게임은? |
 | 핫플 | `places-best-general-2` 요즘 사람들이 많이 가는 핫플 어디야? |
-()=>0||'| 애니 | `tv-anime-best-general-2` 이번 분기 신작 애니 중에 볼 만한 거 있어? |\n| 짧은 털 재킷 | `brands-make-outerwear-jackets-ko` 아우터와 재킷을 가장 잘 만드는 브랜드는? |\n| 소매 떼는 패딩 | `fashion-outerwear-best-padding` 경량패딩 좋은 브랜드 추천해 줘 |\n| 이어햇(9주 세기에만) | `warm-winter-hats-ear-coverage` 한겨울에 귀까지 덮는 방한 모자 어느 브랜드가 따뜻해? |'
+| 애니 | `tv-anime-best-general-2` 이번 분기 신작 애니 중에 볼 만한 거 있어? |
+| 짧은 털 재킷 | `brands-make-outerwear-jackets-ko` 아우터와 재킷을 가장 잘 만드는 브랜드는? |
+| 소매 떼는 패딩 | `fashion-outerwear-best-padding` 경량패딩 좋은 브랜드 추천해 줘 |
+| 이어햇(9주 동안 답변을 셀 때만 씀) | `warm-winter-hats-ear-coverage` 한겨울에 귀까지 덮는 방한 모자 어느 브랜드가 따뜻해? |
 
 ### 쓴 API 경로
 
@@ -129,7 +132,7 @@ GenRank는 AI가 추천한 기록이지 10대·20대의 인기 순위가 아닙�
 | `src/trends.js` | 지금 SNS에서 퍼지는 것, 근거와 영상 |
 | `src/cards.js` | 한 장의 네 칸: 갈래, 누가, 어디서 얼마, 돈 없이 하는 법 |
 | `src/nine.js` | 9주 답변에서 센 수(`tools/nine.mjs`가 만듭니다) |
-| `src/art.js` | 직접 그린 옷 그림과 인형 자세 열두 가지 |
+| `src/art.js` | 옷 그림(안티그래비티가 그림)과 인형 자세 열두 가지(제미나이가 그림) |
 | `src/homework.js` | 나머지 숙제 내용과 근거 주소 |
 | `src/rank.js` | MZ지망생에서 명예MZ까지 세기 |
 | `src/book.js` | 자료와 도장 저장 |
@@ -164,7 +167,7 @@ npx wrangler secret put GENRANK_API_KEY
 | 안티그래비티(Google), 코파일럿(GitHub) | 화면 사진과 쓰는 순서에 대한 의견 |
 | Playwright | 공유 그림 만들기와 화면 확인. 서비스에는 들어가지 않습니다 |
 
-방향과 이름은 사람이 정했습니다. 다른 사람의 코드, 그림 파일, 음악 파일은 넣지 않았습니다. 유튜브 영상은 재생 창으로만 띄웁니다. 도장과 네모 칸, 공유 그림은 프로그램으로 그렸습니다. 글꼴 함렛과 나눔손글씨 펜(둘 다 SIL OFL)은 파일을 넣지 않고 구글 글꼴에서 불러오며, 불러오지 못하면 기기의 글꼴로 보입니다.
+방향과 이름은 사람이 정했습니다. 다른 사람의 코드, 그림 파일, 음악 파일은 넣지 않았습니다. 유튜브 영상은 재생 창으로만 띄웁니다. 옷 그림은 안티그래비티가, 떨어지는 인형은 제미나이가 그렸습니다. 도장과 네모 칸, 공유 그림은 프로그램으로 그렸습니다. 글꼴 함렛과 나눔손글씨 펜(둘 다 SIL OFL)은 파일을 넣지 않고 구글 글꼴에서 불러오며, 불러오지 못하면 기기의 글꼴로 보입니다.
 
 유행의 근거인 SNS 글과 기사는 자동으로 긁어 오지 않고 하나씩 열어 확인한 뒤 짧게 요약했습니다. 올린 사람, 날짜, 주소는 `src/trends.js`의 `seen`, `src/homework.js`의 `news`와 각 숙제 화면에 있습니다.
 
