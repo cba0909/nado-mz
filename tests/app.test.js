@@ -110,7 +110,7 @@ test('AI가 빠뜨린 유행: 자료 전체를 받았고 이름이 하나도 없
   assert.equal(new Set(stars.slice(0, 9)).size, 9, '날마다 바뀐다'); assert.ok(new Set(stars.slice(0, 5).map((h) => h.card.kind)).size >= 3, '갈래도 번갈아 나온다');
   assert.ok(!missedByAi(none, NOW).some((h) => h.news), '기사로만 확인한 옛 놀이는 유행이라고 하지 않는다');
   const { env } = makeEnv();
-  for (const p of ['/', '/ask/play', '/ask/snack', '/h/paper-dog', '/h/cops-and-robbers', '/today']) assert.doesNotMatch((await (await get(env, p)).text()).replace(/<div class="nine">.*?<\/div>|<p class="said">.*?<\/p>|<small>\d+개 중 0개 ↗<\/small>|aria-label="[^"]* GenRank 원문 보기"/gs, ''), /한 번도<|한 번도 (말하지|나오지)|(?<!\d)0개/, `저장분에서 단정 ${p}`);
+  for (const p of ['/', '/ask/play', '/ask/snack', '/h/paper-dog', '/h/cops-and-robbers', '/today']) assert.doesNotMatch((await (await get(env, p)).text()).replace(/<div class="nine">.*?<\/div>|<p class="said">.*?<\/p>|\d+개 중 0개<small>GenRank ↗<\/small>|aria-label="[^"]* GenRank 원문 보기"/gs, ''), /한 번도<|한 번도 (말하지|나오지)|(?<!\d)0개/, `저장분에서 단정 ${p}`);
   for (const op of ['mark', 'week', 'mine']) assert.notEqual((await worker.fetch(new Request(`${O}/`, { method: 'POST', headers: { Origin: O }, body: JSON.stringify({ op, hw: 'bowling', device: ID, grade: 3 }) }), env)).status, 200, '저장소는 밖에서 부를 수 없다');
   assert.match(await (await get(env, '/h/cops-and-robbers')).text(), /저장해 둔 AI 답변의 이름 \d+개에는 없습니다/);
 });
@@ -119,7 +119,7 @@ test('유행은 근거가 오래되면 저절로 내려가고, 하나도 없어�
   const day = 86_400_000;
   for (const h of TRENDS) { const last = Date.parse(latest(h).date); assert.equal(kindOf(h, last + FRESH * day), 'now', h.slug); assert.equal(kindOf(h, last + (FRESH + 1) * day), 'past', h.slug); }
   t.mock.timers.enable({ apis: ['Date'], now: NOW }); const { env } = makeEnv();
-  const now = await (await get(env, '/')).text(); assert.match(now, /지금 SNS에서 퍼지는 것 15가지/); assert.match(now, /오늘의 유행/); assert.match(now, /<h1 class="vs">/); assert.match(now, /youtube-nocookie\.com\/embed\/MVOyh2ItiLw/);
+  const now = await (await get(env, '/')).text(); assert.match(now, /지금 SNS에서 퍼지는 것 15가지/); assert.match(now, /오늘의 숙제/); assert.match(now, /<h1>요즘 유행을/); assert.match(now, /youtube-nocookie\.com\/embed\/MVOyh2ItiLw/);
   t.mock.timers.setTime(Date.parse('2027-06-01')); assert.equal(todayStar(), null); for (const k of Object.keys(KINDS)) assert.match(await (await get(env, `/kind/${k}`)).text(), /비워 둡니다/, k);
   const late = await (await get(env, '/')).text(); assert.doesNotMatch(late, /오늘의 유행|지금 SNS에서 퍼지는 것|이 얼굴, 아세요/); assert.match(late, /<h1/);
   for (const p of ['/today', '/ask/play', '/h/chiikawa']) { const r = await get(env, p); assert.equal(r.status, 200, p); assert.doesNotMatch(await r.text(), /지금 SNS에서 퍼지는 것<|undefined/, p); }
@@ -340,7 +340,7 @@ test('유행 한 장: 네 칸이 다 차 있고, 9주 숫자와 값을 확인한
   assert.equal(open([{ until: '2026-12-31' }], Date.parse('2026-12-31T23:00:00+09:00')).length, 1); assert.equal(open([{ until: '2026-12-31' }], Date.parse('2027-01-01T00:10:00+09:00')).length, 0);
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-08T03:00:00Z') }); const w = await (await get(env, '/kind/wear')).text();
   assert.match(w, /37,120원/); assert.equal(w.match(/확인한 값이라 바뀌었을 수 있습니다/g).length, 3); assert.match(w, /바로 그 제품/); assert.match(w, /비슷한 제품/);
-  for (const h of TRENDS.filter((h) => h.card.kind === 'wear')) assert.ok(w.includes(`<mark>${h.title}</mark>`) || w.includes(`<h2 class="vs">${h.title}<br>`)); assert.equal((await get(env, '/kind/constructor')).status, 404);
+  for (const h of TRENDS.filter((h) => h.card.kind === 'wear')) assert.ok(w.includes(`<span class="sr">${h.title}</span>`), h.slug); assert.equal((await get(env, '/kind/constructor')).status, 404);
   t.mock.timers.setTime(NOW + 30 * day); assert.equal((await get(env, '/')).status, 200);
 });
 
@@ -355,10 +355,31 @@ test('인형 떨어뜨리기: 자세 열두 가지 가운데 하나만 보이고
   assert.equal(seen.size, 12); assert.equal((await get(env, '/h/copy-the-doll?p=99')).status, 200);
 });
 
-test('첫 화면: AI의 출석과 오늘 해 보기가 앞에 있고, 보낼 말이 단추에 그대로 있다', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: NOW }); const { env } = makeEnv(); const x = await (await get(env, '/')).text(); const star = todayStar(); const r = roll(star, SNAPSHOT);
-  if (r) { assert.ok(x.includes(`<h1 class="vs">${star.title}<br><mark class="${r.absent ? '' : 'here'}">AI는 ${r.absent ? `${r.days}일째 결석` : '출석'}</mark></h1>`)); assert.equal(x.match(/<span class="roll"[^>]*>(.*?)<\/span>/s)[1].match(/<i /g).length, 9); }
-  assert.match(x, /id="hot"/); const said = [...x.matchAll(/data-say="([^"]+)" hidden/g)]; assert.ok(said.length >= 1); assert.ok(x.includes(`<p class="quote">"${said[0][1]}"</p>`)); assert.ok(x.indexOf('class="doit"') < x.indexOf('class="four"'));
+test('첫 화면: 어른의 숙제와 아이의 검사가 앞에 있고, 숫자마다 GenRank 원문이 붙는다', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW }); const { env } = makeEnv(); const x = await (await get(env, '/')).text(); const star = todayStar();
+  assert.match(x, /<h1>요즘 유행을<br>어른이 숙제로 합니다<\/h1><p class="how">검사는 아이가 합니다/); assert.ok(x.indexOf('어른이 숙제로') < x.indexOf(star.title) && x.indexOf(`href="/h/${star.slug}">이 숙제 시작하기`) < x.indexOf('class="four"'));
+  assert.match(x, /이번 주 자료를 아직 받지 못해 2026년 12월 20일 주 자료/); const said = /<p class="said">(.*?)<\/p>/s.exec(x)[1]; assert.ok(said.match(/href="https:\/\/www\.genrank\.com\/ko-kr\/[qe]\//g).length >= 3);
+  assert.match(x, /id="hot"/); const words = [...x.matchAll(/data-say="([^"]+)" aria-label/g)]; assert.ok(words.length >= 1 && x.includes(`<span>첫마디</span> "${words[0][1]}"</p>`));
+});
+
+test('검사지: 아이가 다른 기기에서 찍은 도장이 어른의 노트로 돌아오고, 고른 숙제가 첫 화면에 온다', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW }); const { env, db } = makeEnv(); const day = 86_400_000; const text = async (p, id) => (await get(env, p, id)).text();
+  const make = async (hw, id = ID) => new URL((await send(env, `/h/${hw}/send`, {}, id)).headers.get('Location')).pathname;
+  const r = await make('paper-dog'); assert.match(r, /^\/r\/[0-9a-f]{32}$/); assert.equal(await make('paper-dog'), r, '기다리는 검사지가 있으면 다시 만들지 않는다');
+  assert.match(await text(r, ID), /아이에게 보낼 차례/); assert.match(await text('/', ID), /검사를 기다리는 중/); assert.match(await text('/stamps', ID), /기다리는 중/); assert.equal(db.prepare('SELECT grade FROM mark').get().grade, 0);
+  const kid = await text(r, ID2); assert.match(kid, /검사해 주세요/); assert.doesNotMatch(kid, new RegExp(ID)); assert.doesNotMatch(kid, /style="|undefined/); const picks = [...kid.matchAll(/name="next" value="([^"]+)"/g)].map((m) => m[1]); assert.equal(picks.length, 3); assert.ok(!picks.includes('paper-dog'));
+  await send(env, r, { grade: '3' }, ID); assert.equal(db.prepare('SELECT done FROM letter').get().done, null, '보낸 기기에서는 찍을 수 없다');
+  assert.doesNotMatch(kid, /주요 메뉴/, '아이 화면에는 어른의 메뉴가 없다');
+  for (const bad of [{ grade: '0' }, { grade: '3', word: '9' }, { grade: '3', next: 'nothing' }, {}]) assert.equal((await send(env, r, bad, ID2)).status, 400);
+  assert.equal((await send(env, r, { grade: '3', word: '0', next: picks[1] }, ID2)).status, 303); await send(env, r, { grade: '1' }, ID2);
+  const m = db.prepare('SELECT * FROM mark').all(); assert.equal(m.length, 1); assert.equal(m[0].grade, 3, '한 번만 찍힌다'); assert.equal(m[0].device, ID);
+  assert.match(await text(r, ID2), /도장을 보냈습니다/); assert.match(await text(r, ID), /도장이 돌아왔습니다[\s\S]*이건 인정[\s\S]*아이가 고른 다음 숙제/);
+  let x = await text('/', ID); assert.match(x, /아이가 고른 유행/); assert.match(x, /검사가 돌아왔습니다/); assert.ok(x.includes(`href="/h/${picks[1]}">이 숙제 시작하기`)); assert.doesNotMatch(await text('/', ID2), /아이가 고른 유행/);
+  t.mock.timers.setTime(NOW + 1000); await send(env, `/h/${picks[1]}/check`, { grade: '2' }, ID); assert.doesNotMatch(await text('/', ID), /아이가 고른 유행/);
+  const again = await make('chiikawa'); await send(env, again, { grade: '3', next: 'paper-dog' }, ID2); assert.equal(db.prepare('SELECT next FROM letter WHERE t = ?').get(again.slice(3)).next, null, '이미 한 숙제는 다시 내지 않는다');
+  const old = await make('gotgam'); t.mock.timers.setTime(NOW + 8 * day); assert.equal(await make('gotgam'), old); t.mock.timers.setTime(NOW + 15 * day); assert.equal((await get(env, old, ID2)).status, 200, '다시 보낸 날부터 14일'); t.mock.timers.setTime(NOW + 1000);
+  db.prepare('UPDATE letter SET at = ? WHERE t = ?').run(NOW, old.slice(3)); t.mock.timers.setTime(NOW + 15 * day); assert.equal((await get(env, old, ID2)).status, 410); assert.equal((await send(env, old, { grade: '3' }, ID2)).headers.get('Location'), O + old); assert.equal((await get(env, r, ID)).status, 200);
+  t.mock.timers.setTime(NOW + 33 * day); await make('gotgam'); assert.equal(db.prepare('SELECT COUNT(*) AS n FROM letter').get().n, 1, '한 달 지난 검사지는 지운다'); assert.equal((await get(env, '/r/' + 'a'.repeat(32))).status, 410); assert.equal((await get(env, '/r/x')).status, 410); assert.equal((await send(env, '/h/gotgam/send', {})).status, 400);
 });
 
 test('AI 출석부: 뜬 날부터 세고, 이름이 나오면 그 주에서 멈추고, 자료를 못 받으면 더 세지 않는다', async (t) => {

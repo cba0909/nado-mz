@@ -4,6 +4,7 @@ import { SNAPSHOT } from './snapshot.js';
 import { QUESTIONS, fetchAll, thisWeek } from './genrank.js';
 import { HOMEWORK } from './homework.js';
 import { lookUp } from './pick.js';
+import { KEEP, newToken } from './letter.js';
 
 const HOUR = 3_600_000;
 const ASKED = Object.keys(QUESTIONS).join(',');
@@ -20,6 +21,8 @@ export class Book {
       // came: 유행의 이름이 GenRank 자료에 처음 나온 주. ahead: 그 기기가 숙제를 처음 한 때(다시 찍어도 바뀌지 않는다).
       'CREATE TABLE IF NOT EXISTS came (hw TEXT PRIMARY KEY, week TEXT)',
       'CREATE TABLE IF NOT EXISTS ahead (hw TEXT, device TEXT, at INTEGER, PRIMARY KEY (hw, device))',
+      // 검사지: 어른이 보낸 숙제 한 장과, 아이가 돌려보낸 도장·한마디·다음 숙제
+      'CREATE TABLE IF NOT EXISTS letter (t TEXT PRIMARY KEY, hw TEXT, device TEXT, at INTEGER, grade INTEGER, word INTEGER, next TEXT, done INTEGER)',
       'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)',
     ]) this.sql.exec(q);
   }
@@ -75,6 +78,15 @@ export class Book {
     return { done: g.reduce((a, b) => a + b, 0), best: g[3], yes: v.yes ?? 0, no: v.no ?? 0 };
   }
 
+  /** 도장 찍기. 같은 기기가 다시 누르면 줄이 늘지 않고 도장과 찍은 날만 바뀐다. */
+  mark(hw, device, grade, now = Date.now()) {
+    this.sql.exec('INSERT INTO ahead (hw, device, at) VALUES (?, ?, COALESCE((SELECT at FROM mark WHERE hw = ? AND device = ?), ?)) ON CONFLICT (hw, device) DO NOTHING', hw, device, hw, device, now);
+    this.sql.exec('INSERT INTO mark (hw, device, grade, at) VALUES (?, ?, ?, ?) ON CONFLICT (hw, device) DO UPDATE SET grade = excluded.grade, at = excluded.at', hw, device, grade, now);
+  }
+
+  /** 아직 열 수 있는 검사지 한 장. 도장이 찍힌 것은 한 달 뒤 지울 때까지 볼 수 있다. */
+  letter(t) { return this.rows('SELECT * FROM letter WHERE t = ? AND (done IS NOT NULL OR at > ?)', t, Date.now() - KEEP * 24 * HOUR)[0] ?? null; }
+
   async fetch(req) {
     const m = await req.json();
     switch (m.op) {
@@ -88,8 +100,29 @@ export class Book {
         return json(r ? JSON.parse(r.body) : null);
       }
       case 'hw': return json({ ...this.counts(m.hw), mine: this.rows('SELECT grade FROM mark WHERE hw = ? AND device = ?', m.hw, m.device ?? '')[0]?.grade ?? null, myVote: this.rows('SELECT v FROM vote WHERE hw = ? AND device = ?', m.hw, m.device ?? '')[0]?.v ?? null });
-      // 같은 기기가 다시 누르면 줄이 늘지 않고 도장과 찍은 날만 바뀐다.
-      case 'mark': this.sql.exec('INSERT INTO ahead (hw, device, at) VALUES (?, ?, COALESCE((SELECT at FROM mark WHERE hw = ? AND device = ?), ?)) ON CONFLICT (hw, device) DO NOTHING', m.hw, m.device, m.hw, m.device, Date.now()); this.sql.exec('INSERT INTO mark (hw, device, grade, at) VALUES (?, ?, ?, ?) ON CONFLICT (hw, device) DO UPDATE SET grade = excluded.grade, at = excluded.at', m.hw, m.device, m.grade, Date.now()); return json(this.counts(m.hw));
+      case 'mark': this.mark(m.hw, m.device, m.grade); return json(this.counts(m.hw));
+      // 검사지 만들기. 아직 검사받지 않은 같은 숙제의 검사지가 있으면 그것을 다시 준다.
+      case 'send': {
+        const now = Date.now(); this.sql.exec('DELETE FROM letter WHERE COALESCE(done, at) < ?', now - 31 * 24 * HOUR);
+        const old = this.rows('SELECT t FROM letter WHERE device = ? AND hw = ? AND done IS NULL AND at > ?', m.device, m.hw, now - KEEP * 24 * HOUR)[0];
+        if (old) { this.sql.exec('UPDATE letter SET at = ? WHERE t = ?', now, old.t); return json(old); } // 다시 보내면 그날부터 14일
+        const t = newToken(); this.sql.exec('INSERT INTO letter (t, hw, device, at) VALUES (?, ?, ?, ?)', t, m.hw, m.device, now);
+        if (!this.rows('SELECT 1 AS n FROM mark WHERE hw = ? AND device = ?', m.hw, m.device)[0]) this.mark(m.hw, m.device, 0, now);
+        return json({ t });
+      }
+      case 'letter': {
+        const l = this.letter(m.t); if (!l) return json(null); const { device, ...rest } = l;
+        return json({ ...rest, own: device === m.device, did: this.rows('SELECT hw FROM mark WHERE device = ?', device).map((r) => r.hw) });
+      }
+      // 도장은 한 번만, 보낸 기기가 아닌 곳에서만 찍을 수 있다.
+      case 'judge': {
+        const l = this.letter(m.t); if (!l || l.done || l.device === m.device) return json({ ok: false });
+        const now = Date.now(); const did = m.next === l.hw || this.rows('SELECT 1 AS n FROM mark WHERE hw = ? AND device = ?', m.next ?? '', l.device).length > 0;
+        this.sql.exec('UPDATE letter SET grade = ?, word = ?, next = ?, done = ? WHERE t = ?', m.grade, m.word, did ? null : m.next, now, m.t); // 이미 한 숙제는 다음 숙제로 적지 않는다
+        this.mark(l.hw, l.device, m.grade, now);
+        return json({ ok: true });
+      }
+      case 'letters': return json(this.rows('SELECT t, hw, at, grade, word, next, done FROM letter WHERE device = ? AND (done IS NOT NULL OR at > ?) ORDER BY COALESCE(done, at) DESC LIMIT 6', m.device, Date.now() - KEEP * 24 * HOUR));
       case 'vote': this.sql.exec('INSERT INTO vote (hw, device, v) VALUES (?, ?, ?) ON CONFLICT (hw, device) DO UPDATE SET v = excluded.v', m.hw, m.device, m.v); return json(this.counts(m.hw));
       case 'seen': this.sql.exec('INSERT INTO seen (device, at) VALUES (?, ?) ON CONFLICT (device) DO NOTHING', m.device, Date.now()); return json({ ok: true });
       case 'mine': return json(this.rows('SELECT m.hw, m.grade, m.at, COALESCE(a.at, m.at) AS first FROM mark m LEFT JOIN ahead a ON a.hw = m.hw AND a.device = m.device WHERE m.device = ?', m.device));

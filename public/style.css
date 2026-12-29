@@ -25,7 +25,7 @@ a:hover { color: var(--green); }
 .label span { font-weight: 800; font-size: 17px; }
 .give { font-weight: 700; font-size: 15px; padding: 11px 0; text-decoration-color: var(--ink); }
 /* 책갈피: 휴대폰에서는 엄지가 닿는 아래에 붙인다. 펴 놓은 쪽만 종이 색으로 올라온다. */
-.cover nav { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, auto); background: var(--cover); border-top: 2px solid var(--ink); padding: 0 6px env(safe-area-inset-bottom); }
+.cover nav { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--cover); border-top: 2px solid var(--ink); padding: 0 6px env(safe-area-inset-bottom); }
 .cover nav a { display: grid; place-items: center; height: calc(var(--bar) - 2px); font-size: clamp(14px, 3.9vw, 15.5px); font-weight: 700; text-decoration: none; letter-spacing: -.04em; white-space: nowrap; }
 .cover nav a:hover { color: var(--ink); }
 .cover nav a[aria-current] { background: var(--paper); border: solid var(--ink); border-width: 0 2px 2px; margin-top: -2px; height: calc(var(--bar) - 7px); font-weight: 800; color: var(--red); }
@@ -338,7 +338,7 @@ details .plain li:last-child, details .seen li:last-child { border-bottom: 0; }
 }
 
 /* 명예MZ까지: 열 칸을 도장 받은 만큼 칠한다 */
-.how { font-weight: 700; margin: -4px 0 14px; }
+.how { font-weight: 700; margin: 0 0 16px; }
 .rankbox { margin: 26px 0 0; max-width: 460px; }
 .rankbox h2 { margin: 0 0 8px; }
 .rankbox h2 b { color: var(--red); }
@@ -465,3 +465,39 @@ details .plain li:last-child, details .seen li:last-child { border-bottom: 0; }
 @media (min-width: 900px) {
   .book { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
 }
+
+/* 오늘 할 일의 두 단추, 돌아온 검사지, 검사지 화면 */
+.deck { position: relative; }
+.first h1 { margin-bottom: 8px; }
+.leaf h2.cells { --cell: clamp(36px, 10.4vw, 46px); margin: 0 0 10px; }
+.leaf .short { font-size: 17px; margin-bottom: 6px; }
+.said small { display: block; font-size: 14px; line-height: 1.5; color: var(--soft); margin-top: 2px; }
+.said .num { font-weight: 800; padding: 5px 2px; }
+.said .num.zero { color: var(--red); }
+.doit .two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; margin: 10px 0 0; }
+.doit .two .pencil { padding: 13px 6px; font-size: 17px; margin: 0; display: grid; place-items: center; }
+.doit .two .pencil:only-child, .doit .two .pencil:has(+ [hidden]) { grid-column: 1 / -1; }
+.doit .free { margin-top: 0; }
+.doit .quote { margin-top: 12px; }
+.mail { margin: 0 0 14px; border: solid var(--red); border-width: 2px 0; }
+.mail a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; text-decoration: none; }
+.mail .mini { width: 48px; flex: none; transform: rotate(-9deg); }
+.mail .pen { display: block; font-size: 25px; font-style: normal; }
+.mail a:hover b { text-decoration: underline; }
+.far { border-top: 1px solid var(--rule); margin: 14px 0 18px; padding-top: 4px; }
+.far form > .pencil { margin-top: 4px; }
+.letter legend { font-weight: 800; padding: 12px 0 0; margin-bottom: 4px; }
+.leaf .said { margin: 0 0 16px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.doit { margin-bottom: 12px; }
+.letter .ring { padding: 14px 0; }
+.letter h2 { margin-top: 28px; }
+.letter .stamps { max-width: 480px; }
+.loop { text-align: left; max-width: 30em; margin-left: auto; margin-right: auto; }
+.pen.up + .say, .share + .loop { margin-top: 20px; }
+@media (min-width: 860px) {
+  .cover nav { grid-template-columns: none; }
+  .doit .two { display: flex; }
+  .doit .two .pencil { padding: 13px 24px; }
+}
+.doit .note .pen { font-style: normal; font-size: 24px; }
+.bare { padding-bottom: 0; }
